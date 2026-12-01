@@ -1,0 +1,91 @@
+# Production EVAGRI (VPS). Lancer depuis le dossier app/ avec :
+#   docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build
+# Seuls Caddy (80/443) est exposé. Postgres et l'application restent sur le réseau interne Docker.
+name: evagri
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql://evagri:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}@db:5432/evagri
+  AUTH_SECRET: ${AUTH_SECRET:?AUTH_SECRET est requis}
+  AUTH_URL: ${AUTH_URL:-https://whc.ca}
+  AUTH_TRUST_HOST: "true"
+  DEFAULT_ORGANISATION_ID: ${DEFAULT_ORGANISATION_ID:?DEFAULT_ORGANISATION_ID est requis}
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: evagri
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD est requis}
+      POSTGRES_DB: evagri
+    command: ["postgres", "-c", "shared_buffers=512MB", "-c", "max_connections=60"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Pas de ports publiés : la base n'est joignable que par les autres conteneurs.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evagri -d evagri"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  migrate:
+    build:
+      context: .
+      target: migrator
+    command: ["npx", "prisma", "migrate", "deploy"]
+    environment:
+      <<: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: "no"
+
+  app:
+    build:
+      context: .
+      target: runner
+    restart: unless-stopped
+    environment:
+      <<: *app-env
+      # Secret du déclenchement de l'import automatique (cron de l'hôte, route /api/cron/import-automatique).
+      CRON_SECRET: ${CRON_SECRET:?CRON_SECRET est requis}
+    volumes:
+      # Les PDF d'actes ne sont pas dans la base : ce volume doit survivre aux redéploiements.
+      - uploads:/app/uploads
+      # Dépôt du fichier Excel hebdomadaire, en lecture seule. Le dossier vu par l'app est /app/imports.
+      - ${IMPORT_HOST_DIR:-/srv/evagri/imports}:/app/imports:ro
+    expose:
+      - "3000"
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      DOMAINE: ${DOMAINE:-whc.ca}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  uploads:
+  caddy_data:
+  caddy_config:
