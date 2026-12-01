@@ -65,6 +65,8 @@ describe("proxy (protection des routes)", () => {
 
   it("laisse passer la santé et les images publiques sans session", () => {
     expect(passe(run(request("/api/health", null)))).toBe(true)
+    // Le cron de l'hôte appelle la route sans session : elle est publique côté proxy, protégée par CRON_SECRET.
+    expect(passe(run(request("/api/cron/import-automatique", null)))).toBe(true)
     expect(passe(run(request("/pin.svg", null)))).toBe(true)
   })
 })

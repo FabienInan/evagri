@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import { auth } from "@/lib/auth"
 
-const PUBLIC_PATHS = ["/api/health", "/api/auth", "/login", "/setup", "/pin.svg", "/pin-selected.svg"]
+// /api/cron : appelée par le cron de l'hôte, protégée par CRON_SECRET dans le gestionnaire lui-même.
+const PUBLIC_PATHS = ["/api/health", "/api/auth", "/api/cron", "/login", "/setup", "/pin.svg", "/pin-selected.svg"]
 
 export const proxy = auth((request) => {
   const { pathname, search } = request.nextUrl

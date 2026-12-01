@@ -7,21 +7,22 @@ datasource db {
 }
 
 model Organisation {
-  id           String               @id @default(uuid())
-  nom          String
-  actif        Boolean              @default(true)
-  createdAt    DateTime             @default(now()) @map("date_creation")
-  champs       Champ[]
-  dossiers     Dossier[]
-  filtres      FiltreRecherche[]
-  importations Importation[]
-  audits       JournalAudit[]
-  referentiel  Municipalite[]
-  paniers      Panier[]
-  transactions Transaction[]
-  typologies   Typologie[]
-  utilisateurs Utilisateur[]
-  vues         VueFicheEvaluation[]
+  id                String               @id @default(uuid())
+  nom               String
+  actif             Boolean              @default(true)
+  createdAt         DateTime             @default(now()) @map("date_creation")
+  champs            Champ[]
+  dossiers          Dossier[]
+  filtres           FiltreRecherche[]
+  importations      Importation[]
+  importAutomatique ImportAutomatique?
+  audits            JournalAudit[]
+  referentiel       Municipalite[]
+  paniers           Panier[]
+  transactions      Transaction[]
+  typologies        Typologie[]
+  utilisateurs      Utilisateur[]
+  vues              VueFicheEvaluation[]
 
   @@map("organisation")
 }
@@ -276,6 +277,30 @@ model Importation {
   transactions   Transaction[]
 
   @@map("importation")
+}
+
+model ImportAutomatique {
+  id                       String       @id @default(uuid())
+  organisationId           String       @unique @map("id_organisation")
+  actif                    Boolean      @default(false)
+  /// Dossier du fichier Excel sur le serveur (chemin absolu vu par l'application, ex. /app/imports).
+  dossier                  String?
+  /// HEBDOMADAIRE | QUOTIDIENNE
+  frequence                String       @default("HEBDOMADAIRE")
+  /// 1 = lundi ... 7 = dimanche. Utilisé seulement pour HEBDOMADAIRE.
+  jourSemaine              Int?         @map("jour_semaine")
+  /// Heure de déclenchement HH:mm, heure de Montréal.
+  heure                    String       @default("06:00")
+  enCours                  Boolean      @default(false) @map("en_cours")
+  derniereExecution        DateTime?    @map("derniere_execution")
+  derniereExecutionStatut  String?      @map("derniere_execution_statut")
+  derniereExecutionMessage String?      @map("derniere_execution_message")
+  derniereImportationId    String?      @map("derniere_importation_id")
+  /// Nom, taille et date de modification du dernier fichier importé : évite de réimporter le même fichier.
+  signatureDernierFichier  String?      @map("signature_dernier_fichier")
+  organisation             Organisation @relation(fields: [organisationId], references: [id])
+
+  @@map("import_automatique")
 }
 
 model JournalAudit {

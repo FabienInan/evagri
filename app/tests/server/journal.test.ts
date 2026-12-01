@@ -32,7 +32,9 @@ const ACTIONS_QUI_ECRIVENT: [string, string[]][] = [
   ["server/actions/champs.ts", ["createChamp", "updateChamp", "toggleChampActif"]],
   ["server/actions/filters.ts", ["createFilter", "publishFilters", "deleteFilter"]],
   ["server/actions/sections.ts", ["saveFicheLayout"]],
-  ["server/actions/import.ts", ["importExcel", "retryImport"]],
+  ["server/actions/import.ts", ["retryImport"]],
+  // L'import Excel (manuel ou automatique) journalise dans le service partagé.
+  ["services/import-excel.service.ts", ["importerFeuillesExcel"]],
   ["server/actions/actes.ts", ["importActesPDF"]],
   ["server/actions/users.ts", ["inviteUtilisateur", "changerRoleUtilisateur", "reinitialiserMotDePasseUtilisateur", "definirActiviteUtilisateur"]],
   ["server/actions/compte.ts", ["changerMotDePasse"]],

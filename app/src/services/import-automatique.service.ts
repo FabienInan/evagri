@@ -1,0 +1,162 @@
+import fs from "node:fs/promises"
+import path from "node:path"
+import { prisma } from "@/lib/prisma"
+import { passageDu, signatureFichier, type PlanificationImport } from "@/lib/planification-import"
+import { parseWorkbook } from "@/parsers/excel.parser"
+import { importerFeuillesExcel } from "@/services/import-excel.service"
+
+export type StatutPassage =
+  | "HORS_PLANNING"
+  | "DEJA_EN_COURS"
+  | "AUCUN_FICHIER"
+  | "DEJA_IMPORTE"
+  | "IMPORTE"
+  | "ERREUR"
+
+export interface ResultatPassage {
+  organisationId: string
+  statut: StatutPassage
+  message: string
+}
+
+export interface FichierCandidat {
+  nom: string
+  taille: number
+  modifieLe: Date
+}
+
+/** Le fichier à importer : le plus récemment modifié des classeurs Excel du dossier (fichiers temporaires ~$ exclus). */
+export function choisirFichierExcel(fichiers: FichierCandidat[]): FichierCandidat | null {
+  const classeurs = fichiers.filter((f) => /\.xlsx$/i.test(f.nom) && !f.nom.startsWith("~$"))
+  if (classeurs.length === 0) return null
+  return classeurs.reduce((plusRecent, f) => (f.modifieLe > plusRecent.modifieLe ? f : plusRecent))
+}
+
+async function lireDossier(dossier: string): Promise<FichierCandidat[]> {
+  const noms = await fs.readdir(dossier)
+  const fichiers: FichierCandidat[] = []
+  for (const nom of noms) {
+    const stat = await fs.stat(path.join(dossier, nom))
+    if (stat.isFile()) fichiers.push({ nom, taille: stat.size, modifieLe: stat.mtime })
+  }
+  return fichiers
+}
+
+type ConfigPlanifiee = {
+  id: string
+  organisationId: string
+  dossier: string | null
+  frequence: string
+  jourSemaine: number | null
+  heure: string
+  derniereExecution: Date | null
+  signatureDernierFichier: string | null
+}
+
+/**
+ * Déclenché par le cron de l'hôte. Pour chaque organisation dont l'import automatique est actif, importe le fichier
+ * le plus récent du dossier si un passage planifié est dû. Un même fichier n'est jamais réimporté.
+ */
+export async function executerImportsAutomatiques(now: Date = new Date()): Promise<ResultatPassage[]> {
+  const configs = await prisma.importAutomatique.findMany({ where: { actif: true } })
+  const resultats: ResultatPassage[] = []
+  for (const config of configs) {
+    resultats.push(await executerPourOrganisation(config, now))
+  }
+  return resultats
+}
+
+async function executerPourOrganisation(config: ConfigPlanifiee, now: Date): Promise<ResultatPassage> {
+  const { organisationId } = config
+  if (!config.dossier) {
+    return { organisationId, statut: "HORS_PLANNING", message: "Aucun dossier défini." }
+  }
+  const planification: PlanificationImport = {
+    frequence: config.frequence,
+    jourSemaine: config.jourSemaine,
+    heure: config.heure,
+  }
+  if (!passageDu(planification, config.derniereExecution, now)) {
+    return { organisationId, statut: "HORS_PLANNING", message: "Aucun passage dû." }
+  }
+
+  // Verrou : deux déclenchements qui se chevauchent ne lancent pas deux imports du même fichier.
+  const verrou = await prisma.importAutomatique.updateMany({
+    where: { id: config.id, enCours: false },
+    data: { enCours: true },
+  })
+  if (verrou.count === 0) {
+    return { organisationId, statut: "DEJA_EN_COURS", message: "Un import automatique est déjà en cours." }
+  }
+
+  try {
+    return await executerPassage(config, config.dossier, now)
+  } finally {
+    await prisma.importAutomatique.update({ where: { id: config.id }, data: { enCours: false } })
+  }
+}
+
+async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Date): Promise<ResultatPassage> {
+  const { organisationId } = config
+
+  let fichiers: FichierCandidat[]
+  try {
+    fichiers = await lireDossier(dossier)
+  } catch (e) {
+    return enregistrer(config, now, "ERREUR", `Dossier illisible (${dossier}) : ${(e as Error).message}`)
+  }
+
+  const fichier = choisirFichierExcel(fichiers)
+  if (!fichier) {
+    // Pas de fichier : rien n'est enregistré, le passage sera retenté au cycle suivant.
+    return { organisationId, statut: "AUCUN_FICHIER", message: `Aucun fichier .xlsx dans ${dossier}.` }
+  }
+
+  const signature = signatureFichier(fichier)
+  if (signature === config.signatureDernierFichier) {
+    return enregistrer(config, now, "DEJA_IMPORTE", `${fichier.nom} a déjà été importé.`)
+  }
+
+  try {
+    const contenu = await fs.readFile(path.join(dossier, fichier.nom))
+    const parsed = parseWorkbook(new Uint8Array(contenu))
+    if (parsed.length === 0) {
+      return enregistrer(config, now, "ERREUR", `Aucune feuille reconnue dans ${fichier.nom}.`, signature)
+    }
+
+    const resultat = await importerFeuillesExcel({ organisationId, parsed, origine: "AUTOMATIQUE" })
+    return enregistrer(
+      config,
+      now,
+      "IMPORTE",
+      `${fichier.nom} : ${resultat.inserted} transaction(s) insérée(s), ${resultat.ignored} ignorée(s), ${resultat.errors.length} erreur(s).`,
+      signature,
+      resultat.importationId
+    )
+  } catch (e) {
+    // La signature est gardée même en erreur : un fichier cassé n'est pas réessayé toutes les 15 minutes.
+    // Le remplacer par un fichier corrigé relance l'import.
+    return enregistrer(config, now, "ERREUR", `${fichier.nom} : ${(e as Error).message}`, signature)
+  }
+}
+
+async function enregistrer(
+  config: ConfigPlanifiee,
+  now: Date,
+  statut: Exclude<StatutPassage, "HORS_PLANNING" | "DEJA_EN_COURS" | "AUCUN_FICHIER">,
+  message: string,
+  signature?: string,
+  importationId?: string
+): Promise<ResultatPassage> {
+  await prisma.importAutomatique.update({
+    where: { id: config.id },
+    data: {
+      derniereExecution: now,
+      derniereExecutionStatut: statut,
+      derniereExecutionMessage: message,
+      ...(signature ? { signatureDernierFichier: signature } : {}),
+      ...(importationId ? { derniereImportationId: importationId } : {}),
+    },
+  })
+  return { organisationId: config.organisationId, statut, message }
+}

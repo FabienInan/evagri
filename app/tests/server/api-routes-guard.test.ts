@@ -108,12 +108,26 @@ describe("chaque route d'API de données appelle la garde", () => {
     .map(String)
   // Public by design: health check and Auth.js's own endpoints (login is handled by Auth.js).
   const publiques = ["health/route.ts", "auth/[...nextauth]/route.ts"]
+  // Authentifiée par secret partagé (cron de l'hôte), sans session : voir le test dédié plus bas.
+  const secretCron = ["cron/import-automatique/route.ts"]
 
   it("inventaire : au moins les deux routes de données sont trouvées", () => {
     expect(routes).toEqual(expect.arrayContaining(["transactions/route.ts", "transactions/map/route.ts"]))
   })
 
-  for (const route of routes.filter((r) => !publiques.includes(r))) {
+  it("la route cron vérifie CRON_SECRET avant tout accès aux données", () => {
+    for (const route of secretCron) {
+      const corps = readFileSync(new URL(route, apiDir), "utf8")
+      const handler = corps.slice(corps.indexOf("export async function"))
+      const controle = handler.indexOf("autorisee(")
+      const acces = handler.indexOf("executerImportsAutomatiques(")
+      expect(handler).toContain("process.env.CRON_SECRET")
+      expect(controle).toBeGreaterThan(-1)
+      expect(controle).toBeLessThan(acces)
+    }
+  })
+
+  for (const route of routes.filter((r) => !publiques.includes(r) && !secretCron.includes(r))) {
     it(`api/${route} appelle gardeApi avant toute lecture`, () => {
       const source = readFileSync(new URL(route, apiDir), "utf8")
       // Only the handler body matters: imports also mention repositories.
