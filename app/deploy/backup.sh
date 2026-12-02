@@ -1,20 +1,31 @@
 #!/bin/sh
-# Sauvegarde de la base et des PDF d'actes, à lancer depuis le dossier app/ sur le VPS (ex. cron quotidien).
-#   sh deploy/backup.sh
+# Sauvegarde de la base et des PDF d'actes, à lancer depuis le dossier app/ sur le VPS.
+#   sh deploy/backup.sh          (en compte normal : demande sudo pour l'archive des PDF)
+#   root crontab : sh deploy/backup.sh (sans sudo)
 # Les dumps sont gardés 14 jours dans /var/backups/evagri. Si l'AWS CLI est installée et S3_BUCKET défini,
 # une copie part aussi sur le stockage objet OVH.
+#
+# Pas de conteneur pour l'archive : sur le VPS LXC, lancer un conteneur (docker run) échoue faute de clés
+# noyau disponibles. On lit donc directement le dossier du volume Docker.
 set -eu
 
 COMPOSE="docker compose -f docker-compose.prod.yml --env-file .env.production"
 DEST="${BACKUP_DIR:-/var/backups/evagri}"
 STAMP=$(date +%Y%m%d_%H%M%S)
-mkdir -p "$DEST"
 
+SUDO=""
+if [ "$(id -u)" -ne 0 ]; then SUDO="sudo"; fi
+
+$SUDO mkdir -p "$DEST"
+$SUDO chown "$(id -u):$(id -g)" "$DEST"
+
+# Dump de la base (pg_dump dans le conteneur db déjà démarré)
 $COMPOSE exec -T db pg_dump -U evagri -d evagri --no-owner --no-acl | gzip > "$DEST/evagri_db_$STAMP.sql.gz"
 
-# Les PDF d'actes ne sont pas dans la base : on archive le volume uploads.
-docker run --rm -v evagri_uploads:/data:ro -v "$DEST":/backup alpine \
-  tar czf "/backup/evagri_uploads_$STAMP.tar.gz" -C /data .
+# Les PDF d'actes ne sont pas dans la base : archive du volume uploads, lu sur l'hôte.
+MOUNT=$(docker volume inspect evagri_uploads --format '{{.Mountpoint}}')
+$SUDO tar czf "$DEST/evagri_uploads_$STAMP.tar.gz" -C "$MOUNT" .
+$SUDO chown "$(id -u):$(id -g)" "$DEST"/evagri_*_"$STAMP".*
 
 find "$DEST" -name 'evagri_*' -mtime +14 -delete
 
