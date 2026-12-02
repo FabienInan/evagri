@@ -179,9 +179,9 @@ export function FicheTransactionClient({
         </p>
       )}
 
-      {/* Barre flottante : Précédent à gauche, les actions au centre, Suivant à droite. Collée en haut de la zone
-          de défilement : elle reste sous les yeux pendant qu'on parcourt la fiche. */}
-      <div className="sticky top-0 z-30 rounded-lg border border-border bg-card p-2 shadow-lg">
+      {/* Barre flottante : Précédent à gauche, les actions au centre, Suivant à droite. Collée juste sous la barre de
+          l'application (h-16 = top-16) : elle reste sous les yeux pendant qu'on parcourt la fiche. */}
+      <div className="sticky top-16 z-30 rounded-lg border border-border bg-card px-3 py-3 shadow-lg">
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
         <div className="justify-self-start">
           {navigation && (
