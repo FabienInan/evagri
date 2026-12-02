@@ -282,7 +282,7 @@ export function FicheTransactionClient({
           )}
         </div>
 
-        <div className="lg:sticky lg:top-4">
+        <div className="lg:sticky lg:top-14">
           <IndicateursPanel indicateurs={viewModel.indicateurs} />
         </div>
       </div>
