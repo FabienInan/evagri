@@ -177,7 +177,8 @@ export function FiltersAdminForm({
     }
 
     // Pas d'appel serveur ici : le filtre est ajouté à la liste et créé à « Enregistrer ».
-    const tempId = `new-${crypto.randomUUID()}`
+    // Clé temporaire d'affichage uniquement. crypto.randomUUID n'existe pas hors contexte sécurisé (HTTP sur IP).
+    const tempId = `new-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
     const champ = input.champId ? (champs.find((c) => c.id === input.champId) ?? null) : null
     const filter: Filter = {
       id: tempId,
