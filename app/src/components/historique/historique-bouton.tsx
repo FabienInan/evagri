@@ -59,6 +59,12 @@ export function HistoriqueBouton({ cible, titre }: { cible: CibleHistorique; tit
         size="sm"
         className="gap-2"
         onClick={() => {
+          // Interrupteur : un second clic ferme le panneau. Rouvrir sans fermer ne relancerait pas le chargement
+          // (l'effet ne dépend que de l'ouverture) et laisserait « Chargement... » affiché sans fin.
+          if (ouvert) {
+            setOuvert(false)
+            return
+          }
           setChargement(true)
           setErreur(null)
           setOuvert(true)
