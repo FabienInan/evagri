@@ -51,10 +51,15 @@ export function DocumentsPanel({
           <ul className="space-y-1">
             {documents.map((doc) => (
               <li key={doc.id} className="flex items-center justify-between gap-2">
-                <span className="flex items-center gap-2 text-sm text-foreground">
+                <a
+                  href={`/api/documents/${doc.id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-sm text-foreground hover:underline"
+                >
                   <FileText className="h-4 w-4" />
                   {doc.nomFichier}
-                </span>
+                </a>
                 {!readOnly && (
                   <Button
                     variant="ghost"

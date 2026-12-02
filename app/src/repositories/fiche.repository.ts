@@ -116,3 +116,14 @@ export async function deleteDocument(organisationId: string, id: string, journal
     }
   })
 }
+
+/** Document lisible par l'organisation : même périmètre que la suppression (la transaction doit appartenir à l'organisation). */
+export async function findDocumentPourLecture(
+  organisationId: string,
+  id: string
+): Promise<{ nomFichier: string; cheminStockage: string } | null> {
+  return prisma.documentActe.findFirst({
+    where: { id, transaction: { organisationId } },
+    select: { nomFichier: true, cheminStockage: true },
+  })
+}
