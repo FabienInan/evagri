@@ -74,9 +74,10 @@ services:
     restart: unless-stopped
     environment:
       DOMAINE: ${DOMAINE:-whc.ca}
+    # Ports publiés : par défaut 80 et 443. Sur un serveur où nginx occupe déjà le 80, mettre HTTP_PORT=8080.
     ports:
-      - "80:80"
-      - "443:443"
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
     volumes:
       # CADDYFILE : deploy/Caddyfile (domaine, HTTPS) ou deploy/Caddyfile.ip (adresse IP, HTTP).
       - ${CADDYFILE:-./deploy/Caddyfile}:/etc/caddy/Caddyfile:ro
