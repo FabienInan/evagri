@@ -1,0 +1,6 @@
+# Accès direct par adresse IP, sans nom de domaine : HTTP seulement (pas de certificat possible sans domaine).
+# À remplacer par deploy/Caddyfile dès qu'un domaine pointe vers le serveur.
+:80 {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

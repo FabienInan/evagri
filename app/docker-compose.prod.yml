@@ -78,7 +78,8 @@ services:
       - "80:80"
       - "443:443"
     volumes:
-      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      # CADDYFILE : deploy/Caddyfile (domaine, HTTPS) ou deploy/Caddyfile.ip (adresse IP, HTTP).
+      - ${CADDYFILE:-./deploy/Caddyfile}:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:
