@@ -29,8 +29,6 @@ export const ADJUSTED_EXPORT_COLUMNS: ExportColumn[] = [
   { key: "taux_global_ajuste", label: "Taux global ajusté ($/ha)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
   { key: "taux_residuel_cultive_ajuste", label: "Taux résiduel cultivé ajusté ($/ha)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
   { key: "taux_residuel_boise_ajuste", label: "Taux résiduel boisé ajusté ($/ha)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
-  { key: "taux_residuel_batiment_ajuste", label: "Taux résiduel bâtiment ajusté ($/pi²)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
-  { key: "taux_par_entaille_ajuste", label: "Taux par entaille ajusté ($/entaille)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
 ]
 
 /**
@@ -179,8 +177,6 @@ export function computeAdjustedValues(
   const superficieTotale = findNumericField(fields, (code) => code.startsWith("superficietotale"))
   const cultivee = findNumericField(fields, (code) => code.startsWith("superficiecultiv"))
   const boisee = findNumericField(fields, (code) => code.startsWith("superficiebois"))
-  const batiment = findNumericField(fields, (code) => code.startsWith("superficiebatim"))
-  const entailles = findNumericField(fields, (code) => code.startsWith("nombreentail") || code.startsWith("nbentail"))
 
   const tauxBoise = findNumericField(fields, (code) => code === "tauxboiseref") ?? 0
   const tauxCultive = findNumericField(fields, (code) => code === "tauxcultiveref") ?? 0
@@ -203,19 +199,6 @@ export function computeAdjustedValues(
     taux_residuel_boise_ajuste:
       prixAjuste !== null && boisee !== null && boisee > 0
         ? roundInt((prixAjuste - (cultivee ?? 0) * tauxCultive - constructions) / boisee)
-        : null,
-    taux_residuel_batiment_ajuste:
-      prixAjuste !== null && batiment !== null && batiment > 0
-        ? roundInt(
-            (prixAjuste - (cultivee ?? 0) * tauxCultive - (boisee ?? 0) * tauxBoise - valeurMaison - valeurTerrain) /
-              batiment
-          )
-        : null,
-    taux_par_entaille_ajuste:
-      prixAjuste !== null && entailles !== null && entailles > 0
-        ? roundInt(
-            (prixAjuste - (cultivee ?? 0) * tauxCultive - (boisee ?? 0) * tauxBoise - constructions) / entailles
-          )
         : null,
   }
 }

@@ -8,7 +8,7 @@ const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: proc
 const DEFAULT_ORGANISATION_ID = process.env.SEED_ORGANISATION_ID ?? "90a5866e-06e5-46ce-9941-56582b8ca15c"
 
 /** Types de transaction applicables par défaut : un champ sans type ne peut pas être enregistré dans l'admin. */
-const TOUS_TYPES = ["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]
+const TOUS_TYPES = ["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]
 
 async function main() {
   let org = await prisma.organisation.findUnique({ where: { id: DEFAULT_ORGANISATION_ID } })
@@ -22,9 +22,8 @@ async function main() {
   const typologies = [
     { code: "TERRES_CULTIVEES", nom: "Terres cultivées", ordre: 1 },
     { code: "TERRES_BOISEES", nom: "Terres boisées", ordre: 2 },
-    { code: "ERABLIERES", nom: "Érablières", ordre: 3 },
-    { code: "BATIMENTS_AGRICOLES", nom: "Bâtiments agricoles", ordre: 4 },
     { code: "FERME", nom: "Ferme", ordre: 5 },
+    { code: "NON_CATEGORISE", nom: "Non catégorisé", ordre: 6 },
   ]
 
   for (const t of typologies) {
@@ -82,9 +81,8 @@ async function main() {
       optionsListe: [
         "Terres cultivées",
         "Terres boisées",
-        "Érablières",
-        "Bâtiments agricoles",
         "Ferme",
+        "Non catégorisé",
       ],
     },
     create: {
@@ -99,9 +97,8 @@ async function main() {
       optionsListe: [
         "Terres cultivées",
         "Terres boisées",
-        "Érablières",
-        "Bâtiments agricoles",
         "Ferme",
+        "Non catégorisé",
       ],
     },
   })
@@ -123,18 +120,12 @@ async function main() {
       regleCalcul: "(prix_vente - superficie_boise_ha * taux_boise_ref - valeur_batiments - valeur_maison - valeur_terrain_residentiel) / superficie_cultive_ha" },
     { codeMachine: "taux_residuel_boisee", nomAffichage: "Taux résiduel boisée", unite: "$/ha", ordreAffichage: 12, applicableATypes: ["TERRES_BOISEES"],
       regleCalcul: "(prix_vente - superficie_cultive_ha * taux_cultive_ref - valeur_batiments - valeur_maison - valeur_terrain_residentiel) / superficie_boise_ha" },
-    { codeMachine: "taux_residuel_batiment", nomAffichage: "Taux résiduel bâtiment", unite: "$/pi²", ordreAffichage: 13, applicableATypes: ["BATIMENTS_AGRICOLES"],
-      regleCalcul: "(prix_vente - superficie_cultive_ha * taux_cultive_ref - superficie_boise_ha * taux_boise_ref - valeur_maison - valeur_terrain_residentiel) / superficie_batiment" },
     { codeMachine: "terres_drainees", nomAffichage: "Terres drainées", unite: "%", ordreAffichage: 14, applicableATypes: ["TERRES_CULTIVEES"],
       regleCalcul: "superficie_draine_ha * 100 / superficie_cultive_ha" },
     { codeMachine: "peuplement_feuillu", nomAffichage: "Peuplement feuillu", unite: "%", ordreAffichage: 15, applicableATypes: ["TERRES_BOISEES"],
       regleCalcul: "superficie_feuillu * 100 / superficie_boise_ha" },
     { codeMachine: "zones_humides_potentielles", nomAffichage: "Zones humides potentielles", unite: "%", ordreAffichage: 16, applicableATypes: ["TERRES_BOISEES"],
       regleCalcul: "zones_humides_ha * 100 / superficie_boise_ha" },
-    { codeMachine: "densite_entaillage", nomAffichage: "Densité d'entaillage", unite: "entailles/ha", ordreAffichage: 17, applicableATypes: ["ERABLIERES"],
-      regleCalcul: "nombre_dentailles / superficie_acricole_ha" },
-    { codeMachine: "taux_par_entaille", nomAffichage: "Taux par entaille", unite: "$/entaille", ordreAffichage: 18, applicableATypes: ["ERABLIERES"],
-      regleCalcul: "(prix_vente - superficie_cultive_ha * taux_cultive_ref - valeur_batiments - valeur_maison - valeur_terrain_residentiel) / nombre_dentailles" },
   ]
 
   for (const c of indicateurs) {

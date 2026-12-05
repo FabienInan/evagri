@@ -176,6 +176,8 @@ export interface ImportSheetInput {
   importationId: string
   typologieNom?: string
   typologieCode?: string
+  /** Type de chaque ligne (même ordre que `rows`) : une ligne Maison est de type Ferme dans une feuille Terre. */
+  typologiesParLigne?: { code: string; nom: string }[]
 }
 
 type ResolvedCoordinates = { latitude: number; longitude: number; fromFile: boolean } | null
@@ -295,6 +297,7 @@ export async function importSheet(
     const raw = rows[i]
     const rawRow = rawRows[i]
     const coords = resolvedCoordinates[i]
+    const typologieLigne = input.typologiesParLigne?.[i] ?? { code: input.typologieCode ?? "", nom: typologieNom ?? "" }
 
     try {
       const numeroInscription = normalizeNumeroInscription(raw.numero_inscription)
@@ -308,14 +311,6 @@ export async function importSheet(
       if (!hasNumero && !raw.date_vente && !hasAnySource && !hasSia) {
         ignored++
         continue
-      }
-
-      if (!hasNumero && !hasSia) {
-        const context = IMPORTED_FIELDS.map((field) => {
-          const value = (raw as Record<string, unknown>)[field.code]
-          return `${field.code}=${isBlank(value) ? "(empty)" : String(value).slice(0, 50)}`
-        }).join(", ")
-        throw new Error(`Missing numero_inscription or SIA [${context}]`)
       }
 
       const dateVente = raw.date_vente ? parseDate(raw.date_vente) : null
@@ -332,7 +327,7 @@ export async function importSheet(
       }
 
       const statut =
-        systemeSource === "EXISTANT_EVAGRI" && isVenteAAnalyser(raw, rawRow, enrichmentChamps, coords, input.typologieCode || "")
+        systemeSource === "EXISTANT_EVAGRI" && isVenteAAnalyser(raw, rawRow, enrichmentChamps, coords, typologieLigne.code)
           ? "NON_ANALYSEE"
           : "ANALYSEE"
 
@@ -385,8 +380,8 @@ export async function importSheet(
           statut,
           enrichmentValues,
           typologieValue:
-            typeChamp && typologieNom
-              ? { champId: typeChamp.id, valeurTexte: typologieNom }
+            typeChamp && typologieLigne.nom
+              ? { champId: typeChamp.id, valeurTexte: typologieLigne.nom }
               : null,
         },
       })

@@ -221,10 +221,10 @@ describe("formsRuleCycle", () => {
 
 describe("parseListOptions", () => {
   it("splits one option per line and trims each", () => {
-    expect(parseListOptions("  Terres cultivées \nTerres boisées\n  Érablières  ")).toEqual([
+    expect(parseListOptions("  Terres cultivées \nTerres boisées\n  Ferme  ")).toEqual([
       "Terres cultivées",
       "Terres boisées",
-      "Érablières",
+      "Ferme",
     ])
   })
 

@@ -4,9 +4,10 @@ import { IMPORTED_FIELDS } from "@/lib/imported-fields"
 export const SHEET_MAPPING: Record<string, { typologieCode: string }> = {
   Terre: { typologieCode: "TERRES_CULTIVEES" },
   Bois: { typologieCode: "TERRES_BOISEES" },
-  "Ventes erablière": { typologieCode: "ERABLIERES" },
-  "Ventes erabliere": { typologieCode: "ERABLIERES" },
 }
+
+/** Type des feuilles sans onglet Terre ou Bois mais avec une colonne N° d'inscription (`Typologie.code`). */
+export const TYPOLOGIE_NON_CATEGORISE = "NON_CATEGORISE"
 
 export interface ParsedSheet {
   sheet: string
@@ -24,19 +25,27 @@ function trimRowKeys(row: Record<string, unknown>): Record<string, unknown> {
   return result
 }
 
+/** Vrai si une colonne de la feuille est le numéro d'inscription (en-tête reconnu par l'import). */
+function hasNumeroInscriptionColumn(rows: Record<string, unknown>[]): boolean {
+  return Object.keys(rows[0] ?? {}).some((header) => IMPORTED_HEADER_TO_CODE[normalizeHeader(header)] === "numero_inscription")
+}
+
 export function parseWorkbook(buffer: ArrayBuffer | Uint8Array): ParsedSheet[] {
   const workbook = XLSX.read(buffer, { type: "array" })
   const results: ParsedSheet[] = []
 
   for (const sheetName of workbook.SheetNames) {
     const mapping = SHEET_MAPPING[sheetName]
-    if (!mapping) continue
 
     const worksheet = workbook.Sheets[sheetName]
     const json = XLSX.utils.sheet_to_json<Record<string, unknown>>(worksheet, { defval: null })
     const rows = json.map(trimRowKeys)
-    if (rows.length > 0) {
+    if (rows.length === 0) continue
+
+    if (mapping) {
       results.push({ sheet: sheetName, rows, typologieCode: mapping.typologieCode })
+    } else if (hasNumeroInscriptionColumn(rows)) {
+      results.push({ sheet: sheetName, rows, typologieCode: TYPOLOGIE_NON_CATEGORISE })
     }
   }
 

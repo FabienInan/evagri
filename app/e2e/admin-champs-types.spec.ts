@@ -23,5 +23,4 @@ test("coche plusieurs types de transaction et les retrouve après enregistrement
   await page.getByRole("tab", { name: "Règle et types" }).click()
   await expect(page.getByRole("checkbox", { name: "Terres cultivées" }).last()).toBeChecked()
   await expect(page.getByRole("checkbox", { name: "Terres boisées" }).last()).toBeChecked()
-  await expect(page.getByRole("checkbox", { name: "Érablières" }).last()).not.toBeChecked()
 })

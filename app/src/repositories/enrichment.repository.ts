@@ -3,7 +3,8 @@ import { recommendFilterType } from "@/lib/filters"
 import { enrichmentChampDef } from "@/lib/enrichment-champ-catalog"
 import { buildCodeMachine, splitNameUnit } from "@/lib/normalization/parsing"
 import { extractNonEmptyEnrichmentHeaders, inferType } from "@/parsers/excel.parser"
-import type { Prisma } from "@prisma/client"
+import { Prisma } from "@prisma/client"
+import type { TypeDonneesChamp } from "@/types/champ"
 import type { EnrichmentChamp } from "@/types/import"
 
 export type { EnrichmentChamp }
@@ -23,7 +24,8 @@ function uniqueCodeMachine(base: string, seen: Set<string>): string {
 
 export async function ensureEnrichmentChamps(
   organisationId: string,
-  sheetRows: Record<string, unknown>[]
+  sheetRows: Record<string, unknown>[],
+  options: { ignorerCatalogue?: boolean } = {}
 ): Promise<EnrichmentChamp[]> {
   const candidates = extractNonEmptyEnrichmentHeaders(sheetRows)
   if (candidates.length === 0) return []
@@ -47,7 +49,7 @@ export async function ensureEnrichmentChamps(
     const data: Prisma.ChampCreateManyInput[] = missing.map((p) => {
       // A catalogued champ (closed vocabulary or known numeric field) gets its canonical type/options; the
       // rest fall back to value-shape inference, which can never yield LISTE/MULTI_SELECT.
-      const def = enrichmentChampDef(p.codeMachine)
+      const def = options.ignorerCatalogue ? null : enrichmentChampDef(p.codeMachine)
       const typeDonnees = def?.typeDonnees ?? inferType(p.sample)
       // A numeric spreadsheet header often carries its unit in the label ("Superficie cultivée (ha)");
       // store it in `unite` and keep the name free of it (§6.5). Non-numeric types keep unite = "N/A".
@@ -86,6 +88,29 @@ export async function ensureEnrichmentChamps(
   return prepared.map((p) => {
     const champ = byCode.get(p.codeMachine)!
     return { id: champ.id, header: p.header, codeMachine: p.codeMachine, typeDonnees: champ.typeDonnees }
+  })
+}
+
+/** Premier import : remplace le type, les options, les types de transaction applicables et le filtre recommandé. */
+export async function reconfigurerChampPremierImport(
+  champId: string,
+  config: {
+    typeDonnees: TypeDonneesChamp
+    optionsListe: string[] | null
+    applicableATypes: string[]
+    typeFiltreRecommande: string
+    unite?: string
+  }
+): Promise<void> {
+  await prisma.champ.update({
+    where: { id: champId },
+    data: {
+      typeDonnees: config.typeDonnees,
+      optionsListe: config.optionsListe ?? Prisma.JsonNull,
+      applicableATypes: config.applicableATypes,
+      typeFiltreRecommande: config.typeFiltreRecommande,
+      ...(config.unite !== undefined ? { unite: config.unite } : {}),
+    },
   })
 }
 

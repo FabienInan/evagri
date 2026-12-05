@@ -41,8 +41,6 @@ const uploadedFilesRoot = join(process.cwd(), "uploads", "actes")
 const TYPOLOGIES = [
   { code: "TERRES_CULTIVEES", nom: "Terres cultivées", ordre: 1 },
   { code: "TERRES_BOISEES", nom: "Terres boisées", ordre: 2 },
-  { code: "ERABLIERES", nom: "Érablières", ordre: 3 },
-  { code: "BATIMENTS_AGRICOLES", nom: "Bâtiments agricoles", ordre: 4 },
   { code: "FERME", nom: "Ferme", ordre: 5 },
 ]
 

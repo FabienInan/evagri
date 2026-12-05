@@ -113,8 +113,6 @@ describe("computeAdjustedValues", () => {
     superficie_totale_hectare: 10,
     superficie_cultivee: 6,
     superficie_boisee: 4,
-    superficie_batiment: 1000,
-    nombre_entailles: 500,
     // Valeurs de référence : portées par la transaction, pas par un paramètre d'analyse.
     taux_boise_ref: 1000,
     taux_cultive_ref: 2000,
@@ -133,12 +131,6 @@ describe("computeAdjustedValues", () => {
     expect(adjusted.taux_residuel_boise_ajuste).toBe(
       Math.round((105000 - 6 * 2000 - 20000) / 4)
     )
-    expect(adjusted.taux_residuel_batiment_ajuste).toBe(
-      Math.round((105000 - 6 * 2000 - 4 * 1000 - 5000 - 5000) / 1000)
-    )
-    expect(adjusted.taux_par_entaille_ajuste).toBe(
-      Math.round((105000 - 6 * 2000 - 4 * 1000 - 20000) / 500)
-    )
   })
 
   it("laisse vides les indicateurs dont la surface manque ou est nulle", () => {
@@ -149,8 +141,6 @@ describe("computeAdjustedValues", () => {
     expect(adjusted.taux_global_ajuste).toBeNull()
     expect(adjusted.taux_residuel_cultive_ajuste).toBeNull()
     expect(adjusted.taux_residuel_boise_ajuste).toBeNull()
-    expect(adjusted.taux_residuel_batiment_ajuste).toBeNull()
-    expect(adjusted.taux_par_entaille_ajuste).toBeNull()
     expect(adjusted.prix_actualise).toBe(105000)
   })
 })

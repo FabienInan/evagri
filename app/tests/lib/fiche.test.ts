@@ -8,6 +8,7 @@ import {
   deriveFicheMode,
   formatFicheValue,
   isChampApplicable,
+  champsPerdusAuChangementDeType,
   recomputeIndicateurs,
   resolveTypeTransaction,
   toNumericValues,
@@ -570,5 +571,40 @@ describe("buildStorageEntries", () => {
     const champs = [champ({ id: "c1", codeMachine: "lots_cadastraux", typeDonnees: "TEXTE_MULTIPLE" })]
     const entries = buildStorageEntries(champs, { lots_cadastraux: ["L1", "L2"] }, null)
     expect(entries[0]).toMatchObject({ champId: "c1", valeurTexteMultiple: ["L1", "L2"], valeurTexte: null })
+  })
+})
+
+describe("buildStorageEntries — types applicables", () => {
+  it("ne garde pas la valeur d'un champ qui ne s'applique pas au type enregistré", () => {
+    const boisOnly = champ({ id: "b", codeMachine: "bois", typeDonnees: "DECIMAL", applicableATypes: ["TERRES_BOISEES"] })
+    const cultive = champ({ id: "c", codeMachine: "cultive", typeDonnees: "DECIMAL", applicableATypes: ["TERRES_CULTIVEES"] })
+    const entries = buildStorageEntries([boisOnly, cultive], { bois: 3, cultive: 5 }, "TERRES_CULTIVEES")
+    expect(entries.map((e) => e.champId)).toEqual(["c"])
+  })
+
+  it("garde toutes les valeurs quand aucun type n'est choisi", () => {
+    const boisOnly = champ({ id: "b", codeMachine: "bois", typeDonnees: "DECIMAL", applicableATypes: ["TERRES_BOISEES"] })
+    expect(buildStorageEntries([boisOnly], { bois: 3 }, null)).toHaveLength(1)
+  })
+})
+
+describe("champsPerdusAuChangementDeType", () => {
+  const bois = champ({ id: "b", codeMachine: "bois", typeDonnees: "DECIMAL", applicableATypes: ["TERRES_BOISEES"] })
+  const commun = champ({ id: "x", codeMachine: "commun", typeDonnees: "DECIMAL", applicableATypes: [] })
+  const calcul = champ({ id: "k", codeMachine: "calcul", typeDonnees: "DECIMAL", nature: "CALCULE", applicableATypes: ["TERRES_BOISEES"] })
+  const type = champ({ id: "t", codeMachine: TYPE_TRANSACTION_CODE, typeDonnees: "LISTE", applicableATypes: [] })
+
+  it("liste les champs renseignés non applicables au nouveau type", () => {
+    const perdus = champsPerdusAuChangementDeType([bois, commun, calcul, type], { bois: 3, commun: 1, calcul: 9, typeTransaction: "X" }, "TERRES_CULTIVEES")
+    expect(perdus.map((c) => c.codeMachine)).toEqual(["bois"])
+  })
+
+  it("ignore les champs non renseignés", () => {
+    expect(champsPerdusAuChangementDeType([bois], { bois: null }, "TERRES_CULTIVEES")).toEqual([])
+    expect(champsPerdusAuChangementDeType([bois], { bois: [] }, "TERRES_CULTIVEES")).toEqual([])
+  })
+
+  it("ne lève rien sans type choisi", () => {
+    expect(champsPerdusAuChangementDeType([bois], { bois: 3 }, null)).toEqual([])
   })
 })

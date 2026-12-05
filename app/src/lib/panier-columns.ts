@@ -64,18 +64,6 @@ export const PANIER_COLUMNS_BY_TYPE: Record<string, PanierColumnSpec[]> = {
     champ("observations", "Observations"),
     ajuste("taux_global_ajuste", "Taux global ajusté ($/ha)"),
   ],
-  ERABLIERES: [
-    ...COMMUN,
-    champ("peuplement_feuillu", "Proportion de feuillus (%)", "ENTIER"),
-    champ("densite_plantation", "Densité de plantation", "DECIMAL"),
-    champ("superficie_acricole_ha", "Superficie acéricole (ha)", "DECIMAL"),
-    champ("nombre_dentailles", "Nombre d'entailles", "ENTIER"),
-    champ("quotas_livres", "Quotas (livres)", "DECIMAL"),
-    champ("batiments_agricoles", "Bâtiments"),
-    champ("equipements", "Équipements"),
-    ajuste("taux_global_ajuste", "Taux global ajusté ($/ha)"),
-    ajuste("taux_par_entaille_ajuste", "Taux par entaille ajusté ($/entaille)"),
-  ],
   FERME: [
     ...COMMUN,
     champ("batiments_agricoles", "Bâtiments"),
@@ -83,13 +71,6 @@ export const PANIER_COLUMNS_BY_TYPE: Record<string, PanierColumnSpec[]> = {
     champ("superficie_cultive_ha", "Superficie cultivée (ha)", "DECIMAL"),
     champ("superficie_boise_ha", "Superficie boisée (ha)", "DECIMAL"),
     ajuste("taux_residuel_cultive_ajuste", "Taux résiduel ajusté ($/ha)"),
-  ],
-  BATIMENTS_AGRICOLES: [
-    ...COMMUN,
-    champ("batiments_agricoles", "Bâtiments"),
-    champ("superficie_cultive_ha", "Superficie cultivée (ha)", "DECIMAL"),
-    champ("superficie_boise_ha", "Superficie boisée (ha)", "DECIMAL"),
-    ajuste("taux_residuel_batiment_ajuste", "Taux résiduel ajusté ($/pi²)"),
   ],
 }
 

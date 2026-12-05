@@ -1,5 +1,5 @@
 /**
- * Normalise un classeur de transactions (feuilles Bois, Terre, Ventes érablière) avant import.
+ * Normalise un classeur de transactions (feuilles Bois, Terre) avant import.
  *
  * Usage (depuis app/) :
  *   npx tsx scripts/normalize-excel.ts <classeur-source.xlsx> <classeur-normalise.xlsx>
@@ -36,10 +36,7 @@ import { estDansQuebec } from "../src/lib/lot-cadastral"
 
 type Row = Record<string, unknown>
 
-const TRANSACTION_SHEETS = ["Bois", "Terre", "Ventes erablière"]
-
-/** Colonnes retirées : sources de superficie, redondantes avec la colonne de valeur. */
-const DROPPED_COLUMNS = ["Source superficie drainée", "Source superficie cultivée"]
+const TRANSACTION_SHEETS = ["Bois", "Terre"]
 
 /** Colonnes sans nom (« Colonne1 »…) : jamais de valeur utile dans ce classeur ; leur contenu est compté. */
 const REGEX_COLONNE_SANS_NOM = /^colonne\d+$/i
@@ -68,12 +65,23 @@ const COLONNES_NUMERIQUES = new Set([
 /** Colonnes de date : une chaîne ISO (« 2025-07-14 », espaces insécables compris) devient une date. */
 const REGEX_DATE_ISO = /^(\d{4})-(\d{2})-(\d{2})$/
 
+/**
+ * Numéro d'enregistrement = numéro d'inscription (`numero_inscription` à l'import, clé de dédoublonnage).
+ * Le nom de colonne reste celui que l'import reconnaît (`entetesImport` dans `imported-fields.ts`).
+ */
+const COLONNE_INSCRIPTION = "No d'enr."
+
 /** Alias d'en-têtes d'une feuille vers le nom canonique, comparés sur la clé de `toKey` (sans accents, minuscules). */
 const ALIAS_ENTETES: Record<string, string> = {
   cptaq: "Zone agricole (CPTAQ)",
   "superficie totale (ha)": "Superficie totale (ha)",
   "adresse complette": "Adresse complète",
-  "no d'enregistrement": "No d'enr.",
+  "no d'enregistrement": COLONNE_INSCRIPTION,
+  "no d'enr.": COLONNE_INSCRIPTION,
+  "no d'inscription": COLONNE_INSCRIPTION,
+  "n° d'inscription": COLONNE_INSCRIPTION,
+  "numéro d'inscription": COLONNE_INSCRIPTION,
+  "numero d'inscription": COLONNE_INSCRIPTION,
   "date de l'acte": "Date de l'acte ou de l'avant contrat",
   "proporition resineux": "Proportion résineux",
   "zones humides types)": "Zones humides types",
@@ -95,8 +103,9 @@ function estVide(valeur: unknown): boolean {
   return valeur === null || valeur === undefined || (typeof valeur === "string" && valeur.replace(/ /g, " ").trim() === "")
 }
 
+/** Ligne sans donnée : cellules vides ou erreurs de formule Excel (#DIV/0! d'une colonne calculée, par exemple). */
 function estLigneVide(row: Row): boolean {
-  return Object.values(row).every(estVide)
+  return Object.values(row).every((valeur) => estVide(valeur) || (typeof valeur === "string" && ERREURS_EXCEL.test(valeur.trim())))
 }
 
 function nettoyerEntetes(row: Row): Row {
@@ -152,10 +161,6 @@ function normaliserLigne(row: Row, feuille: string, report: NormalizationReport)
   for (const [entete, valeurBrute] of Object.entries(row)) {
     const canonique = nomCanonique(entete)
 
-    if (DROPPED_COLUMNS.includes(canonique)) {
-      enregistrerColonneRetiree(report, feuille, canonique)
-      continue
-    }
     if (REGEX_COLONNE_SANS_NOM.test(canonique)) {
       if (!estVide(valeurBrute)) incrementCounter(report, feuille, `${canonique}_valeurs_ignorées`)
       enregistrerColonneRetiree(report, feuille, canonique)
@@ -256,9 +261,17 @@ function normaliserLigne(row: Row, feuille: string, report: NormalizationReport)
         }
         break
       }
-      case "No d'enr.": {
-        normalized[canonique] =
-          typeof valeur === "string" || typeof valeur === "number" ? String(valeur).replace(/\s+/g, "") : valeur
+      case COLONNE_INSCRIPTION: {
+        // Espaces et insécables retirés : « 27 992 630 » devient « 27992630 ».
+        const numero = estVide(valeur) ? null : String(valeur).replace(/\s+/g, "")
+        normalized[canonique] = numero
+        if (numero !== null && !/^\d+$/.test(numero)) {
+          // Valeur qui n'est pas un numéro seul : conservée telle quelle (jamais effacée), à vérifier à la main.
+          const numeros = numero.match(/\d{5,}/g) ?? []
+          const motif = numeros.length >= 2 ? "plusieurs_numéros" : "format_inattendu"
+          ajouterRevue(normalized, "N° d'inscription à vérifier")
+          incrementCounter(report, "numero_inscription", `${motif}_conservé`)
+        }
         break
       }
       default: {
@@ -270,6 +283,12 @@ function normaliserLigne(row: Row, feuille: string, report: NormalizationReport)
   if (estVide(normalized["Ville/Municipalité"]) && estVide(normalized["Adresse complète"])) {
     ajouterRevue(normalized, "Localisation manquante")
     incrementCounter(report, "_ligne", "localisation_manquante")
+  }
+
+  // Sans numéro d'inscription, l'import ne peut ni dédoublonner ni rattacher un acte : ligne signalée, jamais supprimée.
+  if (estVide(normalized[COLONNE_INSCRIPTION])) {
+    ajouterRevue(normalized, "N° d'inscription manquant")
+    incrementCounter(report, "numero_inscription", "manquant")
   }
 
   return normalized

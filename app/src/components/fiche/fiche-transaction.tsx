@@ -18,6 +18,7 @@ import { saveFiche, setFicheStatut, type FicheFieldError } from "@/server/action
 import {
   TYPE_TRANSACTION_CODE,
   buildFicheViewModel,
+  champsPerdusAuChangementDeType,
   resolveTypeTransaction,
   withInitialValues,
   withRecomputedIndicateurs,
@@ -25,6 +26,7 @@ import {
 } from "@/lib/fiche"
 import type { SerializedFiche } from "@/serializers/fiche.serializer"
 import type { TransactionNavigation } from "@/types/transaction"
+import type { ChampEnrichissableConfig } from "@/types/champ"
 
 export function FicheTransactionClient({
   fiche,
@@ -59,6 +61,8 @@ export function FicheTransactionClient({
   const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false)
   // Avertissements non bloquants (W-001) : l'évaluateur confirme ou corrige avant l'action en attente.
   const [warning, setWarning] = useState<{ items: FicheFieldError[] } | null>(null)
+  // Changement de type en attente de confirmation : les champs renseignés qui ne s'appliquent plus perdraient leur valeur.
+  const [typeAConfirmer, setTypeAConfirmer] = useState<{ code: string; perdus: ChampEnrichissableConfig[] } | null>(null)
 
   function confirmWarning() {
     setWarning(null)
@@ -86,9 +90,26 @@ export function FicheTransactionClient({
     setFieldErrors((prev) => prev.filter((e) => e.champ !== codeMachine))
   }
 
-  function handleTypeChange(code: string | null) {
+  function appliquerTypeChange(code: string | null, codesPerdus: string[]) {
     setTypeCode(code)
+    if (codesPerdus.length > 0) {
+      setValeurs((prev) => {
+        const next = { ...prev }
+        for (const codeMachine of codesPerdus) delete next[codeMachine]
+        return next
+      })
+    }
     setFieldErrors((prev) => prev.filter((e) => e.champ !== TYPE_TRANSACTION_CODE))
+  }
+
+  function handleTypeChange(code: string | null) {
+    if (code === typeCode) return
+    const perdus = champsPerdusAuChangementDeType(fiche.champs, valeurs, code)
+    if (perdus.length > 0 && code) {
+      setTypeAConfirmer({ code, perdus })
+      return
+    }
+    appliquerTypeChange(code, [])
   }
 
   function handleFieldBlur() {
@@ -299,6 +320,39 @@ export function FicheTransactionClient({
         onOpenChange={setAddToPanierOpen}
         onAdded={() => goToTransaction(navigation?.nextId ?? null)}
       />
+
+      {typeAConfirmer && (
+        <Modal
+          title="Changer le type de transaction ?"
+          onClose={() => setTypeAConfirmer(null)}
+        >
+          <p className="text-sm text-muted-foreground">
+            Les champs suivants ne s&apos;appliquent pas à « {fiche.typologies.find((t) => t.code === typeAConfirmer.code)?.nom ?? typeAConfirmer.code} » :
+            leur valeur sera effacée à l&apos;enregistrement.
+          </p>
+          <ul className="list-disc space-y-1 pl-5 text-sm text-foreground">
+            {typeAConfirmer.perdus.map((c) => (
+              <li key={c.id}>{c.nomAffichage}</li>
+            ))}
+          </ul>
+          <div className="flex justify-end gap-2 pt-1">
+            <Button variant="outline" size="sm" onClick={() => setTypeAConfirmer(null)}>
+              Annuler
+            </Button>
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => {
+                const { code, perdus } = typeAConfirmer
+                setTypeAConfirmer(null)
+                appliquerTypeChange(code, perdus.map((c) => c.codeMachine))
+              }}
+            >
+              Changer le type
+            </Button>
+          </div>
+        </Modal>
+      )}
 
       {analyseConfirmOpen && (
         <Modal

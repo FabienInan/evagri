@@ -49,7 +49,7 @@ export function ImportExcelForm({ onImported }: { onImported?: () => void }) {
           Importer un fichier Excel EVAGRI
         </CardTitle>
         <CardDescription>
-          Fichier .xlsx contenant les feuilles Terre, Bois ou Ventes érablière.
+          Fichier .xlsx contenant les feuilles Terre ou Bois.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">

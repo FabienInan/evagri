@@ -10,7 +10,7 @@ import { buildExportColumns } from "@/lib/excel-export"
 import { IMPORTED_FIELDS } from "@/lib/imported-fields"
 import type { ChampEnrichissableConfig } from "@/types/champ"
 
-const TYPES = ["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "FERME", "BATIMENTS_AGRICOLES"]
+const TYPES = ["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME"]
 
 describe("resolvePanierFieldCode", () => {
   it("garde le nom exact quand il existe", () => {

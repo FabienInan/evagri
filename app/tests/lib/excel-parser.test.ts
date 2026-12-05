@@ -83,3 +83,36 @@ describe("excel parser", () => {
     expect(Object.keys(parsed[0].rows[0])).toContain("Colonne")
   })
 })
+
+describe("parseWorkbook — feuilles non catégorisées", () => {
+  const classeur = (feuilles: Record<string, unknown[][]>) => {
+    const workbook = XLSX.utils.book_new()
+    for (const [nom, aoa] of Object.entries(feuilles)) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(aoa), nom)
+    }
+    return XLSX.write(workbook, { type: "array", bookType: "xlsx" })
+  }
+
+  it("importe une feuille inconnue avec une colonne N° d'inscription en NON_CATEGORISE", () => {
+    const parsed = parseWorkbook(classeur({ Ventes2026: [["No d'enr.", "Vendeur"], [22309676, "A"]] }))
+    expect(parsed.map((p) => [p.sheet, p.typologieCode])).toEqual([["Ventes2026", "NON_CATEGORISE"]])
+  })
+
+  it("ignore une feuille inconnue sans colonne N° d'inscription", () => {
+    const parsed = parseWorkbook(classeur({ "Listes valeurs": [["Plane", "Oui"]] }))
+    expect(parsed).toEqual([])
+  })
+
+  it("garde Terre et Bois avec leur typologie, à côté d'une feuille non catégorisée", () => {
+    const parsed = parseWorkbook(
+      classeur({
+        Terre: [["No d'enr.", "Vendeur"], [1, "A"]],
+        Autre: [["No d'enr.", "Vendeur"], [2, "B"]],
+      })
+    )
+    expect(parsed.map((p) => [p.sheet, p.typologieCode])).toEqual([
+      ["Terre", "TERRES_CULTIVEES"],
+      ["Autre", "NON_CATEGORISE"],
+    ])
+  })
+})

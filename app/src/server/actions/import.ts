@@ -29,7 +29,7 @@ export async function importExcel(formData: FormData): Promise<ImportExcelResult
     const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength)
     parsed = parseWorkbook(arrayBuffer)
     if (parsed.length === 0) {
-      return { ok: false, error: "Aucune feuille reconnue (Terre, Bois, Ventes erablière)" }
+      return { ok: false, error: "Aucune feuille reconnue (Terre, Bois, ou feuille avec une colonne N° d'inscription)" }
     }
   } catch (e) {
     return { ok: false, error: (e as Error).message }
@@ -40,6 +40,7 @@ export async function importExcel(formData: FormData): Promise<ImportExcelResult
       organisationId: utilisateur.organisationId,
       parsed,
       utilisateurId: utilisateur.id,
+      configurerChamps: true,
     })
     return {
       ok: true,

@@ -20,7 +20,7 @@ After the first seed, copy the generated organisation id into `DEFAULT_ORGANISAT
 ## Alpha scope
 
 - MVP Prisma schema with organisations, utilisateurs, transactions source/enrichies, filtres, typologies, dossiers, etc.
-- Import manuel de la base Excel EVAGRI historique (feuilles Terre, Bois, Ventes erablière).
+- Import manuel de la base Excel EVAGRI historique (feuilles Terre, Bois).
 - Détection automatique des colonnes sources vs colonnes d'enrichissement.
 - Tableau dynamique des transactions avec tri, pagination et colonnes masquables.
 - Carte interactive OSM avec regroupement de pins.

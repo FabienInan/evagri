@@ -11,9 +11,8 @@ INSERT INTO typologie (id, id_organisation, code, nom, ordre, est_type_mere, est
 VALUES
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'TERRES_CULTIVEES', 'Terres cultivées', 1, false, true, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'TERRES_BOISEES', 'Terres boisées', 2, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'ERABLIERES', 'Érablières', 3, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'BATIMENTS_AGRICOLES', 'Bâtiments agricoles', 4, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'FERME', 'Ferme', 5, false, true, true)
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'FERME', 'Ferme', 5, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'NON_CATEGORISE', 'Non catégorisé', 6, false, true, true)
 ON CONFLICT (id_organisation, code) DO NOTHING;
 
 -- Municipalités
@@ -50,7 +49,7 @@ VALUES (
   '[]',
   NULL,
   NULL,
-  '["Terres cultivées", "Terres boisées", "Érablières", "Bâtiments agricoles", "Ferme"]',
+  '["Terres cultivées", "Terres boisées", "Ferme", "Non catégorisé"]',
   NULL,
   0,
   true,
@@ -74,15 +73,12 @@ INSERT INTO champ_enrichissable (
   plage_min, plage_max, options_liste, regle_calcul, ordre_affichage, est_affiche, est_obligatoire, est_modifiable, actif
 )
 VALUES
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_global', 'Taux global', 'ENTIER', 'CALCULE', '$/ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, 'prix_vente / superficie_totale_hectare', 10, true, false, false, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_global', 'Taux global', 'ENTIER', 'CALCULE', '$/ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, 'prix_vente / superficie_totale_hectare', 10, true, false, false, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_residuel_cultive', 'Taux résiduel cultivé', 'ENTIER', 'CALCULE', '$/ha', '["TERRES_CULTIVEES"]', NULL, NULL, NULL, '(prix_vente - superficie_boise_ha * taux_boise_ref - valeur_batiments - valeur_maison - valeur_terrain_residentiel) / superficie_cultive_ha', 11, true, false, false, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_residuel_boisee', 'Taux résiduel boisée', 'ENTIER', 'CALCULE', '$/ha', '["TERRES_BOISEES"]', NULL, NULL, NULL, '(prix_vente - superficie_cultive_ha * taux_cultive_ref - valeur_batiments - valeur_maison - valeur_terrain_residentiel) / superficie_boise_ha', 12, true, false, false, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_residuel_batiment', 'Taux résiduel bâtiment', 'ENTIER', 'CALCULE', '$/pi²', '["BATIMENTS_AGRICOLES"]', NULL, NULL, NULL, '(prix_vente - superficie_cultive_ha * taux_cultive_ref - superficie_boise_ha * taux_boise_ref - valeur_maison - valeur_terrain_residentiel) / superficie_batiment', 13, true, false, false, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'terres_drainees', 'Terres drainées', 'ENTIER', 'CALCULE', '%', '["TERRES_CULTIVEES"]', NULL, NULL, NULL, 'superficie_draine_ha * 100 / superficie_cultive_ha', 14, true, false, false, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'peuplement_feuillu', 'Peuplement feuillu', 'ENTIER', 'CALCULE', '%', '["TERRES_BOISEES"]', NULL, NULL, NULL, 'superficie_feuillu * 100 / superficie_boise_ha', 15, true, false, false, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'zones_humides_potentielles', 'Zones humides potentielles', 'ENTIER', 'CALCULE', '%', '["TERRES_BOISEES"]', NULL, NULL, NULL, 'zones_humides_ha * 100 / superficie_boise_ha', 16, true, false, false, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'densite_entaillage', 'Densité d''entaillage', 'ENTIER', 'CALCULE', 'entailles/ha', '["ERABLIERES"]', NULL, NULL, NULL, 'nombre_dentailles / superficie_acricole_ha', 17, true, false, false, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_par_entaille', 'Taux par entaille', 'ENTIER', 'CALCULE', '$/entaille', '["ERABLIERES"]', NULL, NULL, NULL, '(prix_vente - superficie_cultive_ha * taux_cultive_ref - valeur_batiments - valeur_maison - valeur_terrain_residentiel) / nombre_dentailles', 18, true, false, false, true)
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'zones_humides_potentielles', 'Zones humides potentielles', 'ENTIER', 'CALCULE', '%', '["TERRES_BOISEES"]', NULL, NULL, NULL, 'zones_humides_ha * 100 / superficie_boise_ha', 16, true, false, false, true)
 ON CONFLICT (id_organisation, code_machine) DO NOTHING;
 
 -- Champs saisis par l'évaluateur, référencés par les règles ci-dessus mais absents de la base.
@@ -94,13 +90,13 @@ INSERT INTO champ_enrichissable (
   plage_min, plage_max, options_liste, regle_calcul, ordre_affichage, est_affiche, est_obligatoire, est_modifiable, actif
 )
 VALUES
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_boise_ref', 'Taux boisé de référence', 'DECIMAL', 'SAISISSABLE', '$/ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 20, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_cultive_ref', 'Taux cultivé de référence', 'DECIMAL', 'SAISISSABLE', '$/ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 21, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_batiments', 'Valeur bâtiments', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 22, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_maison', 'Valeur maison', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 23, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_terrain_residentiel', 'Valeur terrain résidentiel', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 24, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'superficie_batiment', 'Superficie bâtiment', 'DECIMAL', 'SAISISSABLE', 'pi²', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 25, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'superficie_feuillu', 'Superficie feuillu', 'DECIMAL', 'SAISISSABLE', 'ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "ERABLIERES", "BATIMENTS_AGRICOLES", "FERME"]', NULL, NULL, NULL, NULL, 26, true, false, true, true)
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_boise_ref', 'Taux boisé de référence', 'DECIMAL', 'SAISISSABLE', '$/ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 20, true, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'taux_cultive_ref', 'Taux cultivé de référence', 'DECIMAL', 'SAISISSABLE', '$/ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 21, true, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_batiments', 'Valeur bâtiments', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 22, true, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_maison', 'Valeur maison', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 23, true, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_terrain_residentiel', 'Valeur terrain résidentiel', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 24, true, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'superficie_batiment', 'Superficie bâtiment', 'DECIMAL', 'SAISISSABLE', 'pi²', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 25, true, false, true, true),
+  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'superficie_feuillu', 'Superficie feuillu', 'DECIMAL', 'SAISISSABLE', 'ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 26, true, false, true, true)
 ON CONFLICT (id_organisation, code_machine) DO NOTHING;
 
 -- Filtres virtuels

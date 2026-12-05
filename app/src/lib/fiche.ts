@@ -38,6 +38,30 @@ export function isChampApplicable(champ: { applicableATypes: string[] }, typeCod
   return champ.applicableATypes.includes(typeCode)
 }
 
+/** Valeur saisie (une valeur vide ou une liste vide ne compte pas). */
+function valeurRenseignee(valeur: FicheValeur | undefined): boolean {
+  if (valeur === null || valeur === undefined || valeur === "") return false
+  return !(Array.isArray(valeur) && valeur.length === 0)
+}
+
+/**
+ * Champs saisis qui ne s'appliquent plus au type choisi : leur valeur serait effacée à l'enregistrement.
+ * Les champs calculés (recalculés à partir des autres) et le type lui-même ne comptent pas.
+ */
+export function champsPerdusAuChangementDeType(
+  champs: ChampEnrichissableConfig[],
+  valeurs: Record<string, FicheValeur>,
+  typeCode: string | null
+): ChampEnrichissableConfig[] {
+  return champs.filter(
+    (c) =>
+      c.codeMachine !== TYPE_TRANSACTION_CODE &&
+      c.nature !== "CALCULE" &&
+      !isChampApplicable(c, typeCode) &&
+      valeurRenseignee(valeurs[c.codeMachine])
+  )
+}
+
 /** A champ is visible on the fiche iff it is active, displayed, applicable to the transaction type,
  *  and placed in a saved section (Decision 2: the saved layout is the source of truth). Rendering and
  *  validation MUST use this same predicate so an invisible champ can never block the save. */
@@ -393,6 +417,8 @@ export function buildStorageEntries(
 
   for (const champ of champs) {
     if (champ.codeMachine === TYPE_TRANSACTION_CODE) continue
+    // Un champ qui ne s'applique pas au type enregistré ne garde pas de valeur (changement de type confirmé).
+    if (!isChampApplicable(champ, typeTransactionCode)) continue
     const raw = valeurs[champ.codeMachine]
     if (raw === undefined) continue
     const stored = toStorageValue(champ.typeDonnees, raw)
