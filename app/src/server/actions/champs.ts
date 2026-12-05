@@ -168,6 +168,10 @@ export async function updateChamp(id: string, input: ChampInput): Promise<ChampA
 
   const { knownFields, otherRules, previous } = await loadChampCatalogue(organisationId, id)
   const normalized = withCalculatedType(normalizeChampInput(parsed.data), knownFields)
+  // Un champ importé garde sa nature : elle est fixée par l'import, et l'import dépend d'elle.
+  if (previous && (previous.nature === "IMPORTE") !== (normalized.nature === "IMPORTE")) {
+    return { ok: false, error: "La nature d'un champ importé ne peut pas être modifiée." }
+  }
   const errors = validateChampConfig(normalized, knownFields, otherRules)
   if (errors.length > 0) {
     return { ok: false, error: errors[0].message }
@@ -189,6 +193,11 @@ export async function updateChamp(id: string, input: ChampInput): Promise<ChampA
   // Stored CALCULE values depend on the rules: recompute when the rule was set, changed or removed.
   if (normalized.regleCalcul || previous?.regleCalcul) {
     await recalculerChampsCalcules(organisationId)
+  }
+
+  // Un champ calculé devenu saisissable doit apparaître dans la disposition des fiches, comme un champ créé.
+  if (previous?.nature === "CALCULE" && normalized.nature !== "CALCULE") {
+    await placeChampInFicheLayout(organisationId, id)
   }
 
   await journaliser(utilisateur, {

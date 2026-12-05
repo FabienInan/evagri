@@ -10,7 +10,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription, CardFooter } from "@/components/ui/card"
 import { cn } from "@/lib/utils"
 import type { ChampInput } from "@/server/actions/champs"
-import type { ChampEnrichissableConfig, TypeDonneesChamp } from "@/types/champ"
+import type { ChampEnrichissableConfig, NatureChamp, TypeDonneesChamp } from "@/types/champ"
+import { deriveEstLectureSeule } from "@/lib/champs"
 import { hasOptions } from "@/types/champ"
 import type { TypologieOption } from "@/types/typologie"
 import { NATURE_LABELS, TYPE_DONNEES_LABELS, isNumericType } from "./champs-model"
@@ -109,6 +110,36 @@ export function ChampEditPanel({
                     onChange={(e) => onEditDraftChange((d) => ({ ...d, nomAffichage: e.target.value }))}
                   />
                 </div>
+
+                {selected && (
+                  <div className="space-y-1.5">
+                    <Label className="text-sm font-medium">Nature</Label>
+                    {selected.nature === "IMPORTE" ? (
+                      <p className="text-sm text-muted-foreground">
+                        {NATURE_LABELS.IMPORTE} (fixée par l&apos;import)
+                      </p>
+                    ) : (
+                      <Select
+                        value={editDraft.nature}
+                        onValueChange={(v) =>
+                          onEditDraftChange((d) => ({
+                            ...d,
+                            nature: v as NatureChamp,
+                            estLectureSeule: deriveEstLectureSeule(v as NatureChamp),
+                          }))
+                        }
+                      >
+                        <SelectTrigger className="h-10 w-full rounded-lg">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="SAISISSABLE">{NATURE_LABELS.SAISISSABLE}</SelectItem>
+                          <SelectItem value="CALCULE">{NATURE_LABELS.CALCULE}</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-1.5">
                   <Label className="text-sm font-medium">
