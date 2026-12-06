@@ -112,7 +112,7 @@ export function PanierExcelExport({
     try {
       const adjustedByTransaction =
         hasAdjustedColumn && dateEvaluation !== null && tauxCroissancePct !== null
-          ? computeIndicateursAjustesByTransaction({ dateEvaluation, tauxCroissancePct }, transactions)
+          ? computeIndicateursAjustesByTransaction({ dateEvaluation, tauxCroissancePct }, transactions, champs)
           : {}
 
       const table = buildExportTable({

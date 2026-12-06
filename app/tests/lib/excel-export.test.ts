@@ -4,8 +4,10 @@ import {
   buildExportColumns,
   buildExportFileName,
   buildExportTable,
+  colonnesAjusteesChamps,
   computeAdjustedValues,
   computePrixActualise,
+  computeValeursAjusteesChamps,
   toCellValue,
 } from "@/lib/excel-export"
 import { IMPORTED_FIELDS } from "@/lib/imported-fields"
@@ -181,5 +183,75 @@ describe("buildExportFileName", () => {
   it("dérive un nom de fichier propre du nom du panier", () => {
     expect(buildExportFileName("Érablière Saint-Joseph")).toBe("export-erabliere-saint-joseph.xlsx")
     expect(buildExportFileName("")).toBe("export-panier.xlsx")
+  })
+})
+
+describe("colonnes ajustées des champs calculés dépendant du prix", () => {
+  const prix = champ({ id: "p", codeMachine: "prix_vente", nature: "IMPORTE", typeDonnees: "DECIMAL" })
+  const entaille = champ({
+    id: "e",
+    codeMachine: "nb_entailles",
+    nomAffichage: "Nombre d'entailles",
+    typeDonnees: "ENTIER",
+    nature: "SAISISSABLE",
+  })
+  const parEntaille = champ({
+    id: "r",
+    codeMachine: "prix_par_entaille",
+    nomAffichage: "Prix par entaille",
+    typeDonnees: "DECIMAL",
+    nature: "CALCULE",
+    regleCalcul: "prix_vente / nb_entailles",
+  })
+  const deuxieme = champ({
+    id: "d",
+    codeMachine: "prix_par_entaille_ha",
+    nomAffichage: "Prix par entaille et par ha",
+    typeDonnees: "DECIMAL",
+    nature: "CALCULE",
+    regleCalcul: "prix_par_entaille / superficie_cultivee",
+  })
+  const sansPrix = champ({
+    id: "s",
+    codeMachine: "ratio",
+    nomAffichage: "Ratio",
+    typeDonnees: "DECIMAL",
+    nature: "CALCULE",
+    regleCalcul: "superficie_cultivee * 2",
+  })
+  const fixe = champ({
+    id: "g",
+    codeMachine: "taux_global",
+    nomAffichage: "Taux global",
+    typeDonnees: "ENTIER",
+    nature: "CALCULE",
+    regleCalcul: "prix_vente / superficie_cultivee",
+  })
+  const champs = [prix, entaille, parEntaille, deuxieme, sansPrix, fixe]
+
+  it("ajoute une colonne ajustée par champ calculé dépendant du prix, directement ou en chaîne", () => {
+    const colonnes = colonnesAjusteesChamps(champs)
+    expect(colonnes.map((c) => c.label)).toEqual([
+      "Prix par entaille ajusté",
+      "Prix par entaille et par ha ajusté",
+    ])
+    expect(colonnes.every((c) => c.nature === "ajuste")).toBe(true)
+  })
+
+  it("recalcule la chaîne avec le prix actualisé", () => {
+    const valeurs = computeValeursAjusteesChamps(
+      { prix_vente: 1000, nb_entailles: 4, superficie_cultivee: 2, date_vente: "2026-01-01" },
+      1200,
+      champs
+    )
+    expect(valeurs["ajuste__prix_par_entaille"]).toBe(300)
+    expect(valeurs["ajuste__prix_par_entaille_ha"]).toBe(150)
+    expect(valeurs).not.toHaveProperty("ajuste__ratio")
+    expect(valeurs).not.toHaveProperty("ajuste__taux_global")
+  })
+
+  it("laisse vide quand le prix actualisé manque", () => {
+    const valeurs = computeValeursAjusteesChamps({ nb_entailles: 4 }, null, champs)
+    expect(valeurs["ajuste__prix_par_entaille"]).toBeNull()
   })
 })

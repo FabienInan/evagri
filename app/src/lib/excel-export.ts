@@ -2,6 +2,8 @@ import type { ChampEnrichissableConfig, TypeDonneesChamp } from "@/types/champ"
 import { isImportedFieldCode, type ImportedField } from "@/lib/imported-fields"
 import type { SerializedTransaction, SerializedValue } from "@/types/transaction"
 import { panierColumnsForType, resolvePanierFieldCode } from "@/lib/panier-columns"
+import { ruleIdentifiers } from "@/lib/calculator"
+import { recomputeIndicateurs } from "@/lib/fiche"
 
 export type ExportColumnNature = "importe" | "saisissable" | "calcule" | "ajuste"
 
@@ -30,6 +32,48 @@ export const ADJUSTED_EXPORT_COLUMNS: ExportColumn[] = [
   { key: "taux_residuel_cultive_ajuste", label: "Taux résiduel cultivé ajusté ($/ha)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
   { key: "taux_residuel_boise_ajuste", label: "Taux résiduel boisé ajusté ($/ha)", nature: "ajuste", typeDonnees: "ENTIER", defaultVisible: true },
 ]
+
+/** Indicateurs calculés déjà couverts par une colonne fixe ci-dessus : aucune colonne générique en double. */
+const CHAMPS_AJUSTES_FIXES = new Set(["taux_global", "taux_residuel_cultive", "taux_residuel_boisee"])
+
+/** Clé de colonne d'un champ calculé ajusté. Le préfixe évite toute collision avec les clés fixes. */
+export const cleAjusteChamp = (codeMachine: string): string => `ajuste__${codeMachine}`
+
+/**
+ * Champs calculés dont le résultat dépend du prix de vente, directement ou via un autre champ calculé.
+ * Chacun reçoit une version ajustée au temps : même règle, prix de vente remplacé par le prix actualisé.
+ */
+export function champsCalculesDependantDuPrix(champs: ChampEnrichissableConfig[]): ChampEnrichissableConfig[] {
+  const calcules = champs.filter((champ) => champ.nature === "CALCULE" && champ.regleCalcul)
+  const dependants = new Set<string>(["prix_vente"])
+  const retenus = new Set<string>()
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const champ of calcules) {
+      if (retenus.has(champ.codeMachine)) continue
+      if (ruleIdentifiers(champ.regleCalcul as string).some((id) => dependants.has(id))) {
+        retenus.add(champ.codeMachine)
+        dependants.add(champ.codeMachine)
+        changed = true
+      }
+    }
+  }
+  return calcules.filter((champ) => retenus.has(champ.codeMachine))
+}
+
+/** Colonnes d'export générées pour les champs calculés dépendant du prix (voir `champsCalculesDependantDuPrix`). */
+export function colonnesAjusteesChamps(champs: ChampEnrichissableConfig[]): ExportColumn[] {
+  return champsCalculesDependantDuPrix(champs)
+    .filter((champ) => champ.actif && !CHAMPS_AJUSTES_FIXES.has(champ.codeMachine))
+    .map((champ) => ({
+      key: cleAjusteChamp(champ.codeMachine),
+      label: `${champ.nomAffichage} ajusté`,
+      nature: "ajuste",
+      typeDonnees: champ.typeDonnees,
+      defaultVisible: true,
+    }))
+}
 
 /**
  * Paramètres des indicateurs ajustés : la date d'évaluation vient du dossier, le taux de croissance du panier.
@@ -76,7 +120,7 @@ export function buildExportColumns(
       defaultVisible: champ.estAffiche,
     }))
 
-  const base = [...imported, ...enrichis, ...ADJUSTED_EXPORT_COLUMNS]
+  const base = [...imported, ...enrichis, ...ADJUSTED_EXPORT_COLUMNS, ...colonnesAjusteesChamps(champs)]
   const spec = panierColumnsForType(typeCode)
   if (!spec) return base
 
@@ -201,6 +245,30 @@ export function computeAdjustedValues(
         ? roundInt((prixAjuste - (cultivee ?? 0) * tauxCultive - constructions) / boisee)
         : null,
   }
+}
+
+/**
+ * Valeurs ajustées des champs calculés dépendant du prix : le prix de vente est remplacé par le prix actualisé,
+ * puis toute la chaîne de règles est recalculée. Les autres valeurs de la transaction ne changent pas.
+ */
+export function computeValeursAjusteesChamps(
+  fields: SerializedTransaction["fields"],
+  prixActualise: number | null,
+  champs: ChampEnrichissableConfig[]
+): Record<string, number | null> {
+  const dependants = champsCalculesDependantDuPrix(champs).filter(
+    (champ) => champ.actif && !CHAMPS_AJUSTES_FIXES.has(champ.codeMachine)
+  )
+  if (dependants.length === 0) return {}
+
+  const numeriques: Record<string, number | null> = {}
+  for (const [code, value] of Object.entries(fields)) numeriques[code] = toNumber(value)
+  numeriques.prix_vente = prixActualise
+
+  const computed = recomputeIndicateurs(champs, { fields: numeriques })
+  const out: Record<string, number | null> = {}
+  for (const champ of dependants) out[cleAjusteChamp(champ.codeMachine)] = computed[champ.codeMachine] ?? null
+  return out
 }
 
 function isTruthyText(value: SerializedValue): boolean {
