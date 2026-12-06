@@ -1,6 +1,7 @@
 import { Prisma } from "@prisma/client"
 import { booleanTextMatches } from "@/lib/normalization/parsing"
 import type { FilterInput, FilterOperator, FilterType } from "@/types/filter"
+import { OPERATEURS_NEGATIFS } from "./operators"
 
 function buildFieldWhereClause(
   field: string,
@@ -8,6 +9,10 @@ function buildFieldWhereClause(
   operator: FilterOperator,
   value: string
 ): Prisma.TransactionWhereInput {
+  // Un opérateur négatif est la négation de son équivalent positif : les transactions sans valeur y figurent.
+  const positif = OPERATEURS_NEGATIFS[operator]
+  if (positif) return { NOT: buildFieldWhereClause(field, typeFiltre, positif, value) }
+
   let valeurClause: Prisma.ValeurChampWhereInput = { champ: { codeMachine: field } }
 
   switch (typeFiltre) {

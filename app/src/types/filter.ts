@@ -1,13 +1,11 @@
 export const FILTER_OPERATORS = [
   "=",
-  "!=",
-  "<",
-  ">",
   "+",
   "-",
   "entre",
   "in",
   "contient",
+  "!contient",
   "has",
 ] as const
 

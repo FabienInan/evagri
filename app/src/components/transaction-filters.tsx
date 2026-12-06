@@ -13,7 +13,8 @@ import {
 } from "@/components/ui/card"
 import { MultiSelect } from "@/components/ui/multi-select"
 import { Switch } from "@/components/ui/switch"
-import type { FilterConfig, FilterInput } from "@/types/filter"
+import type { FilterConfig, FilterInput, FilterOperator } from "@/types/filter"
+import { OPERATOR_LABELS } from "@/lib/filters/operators"
 import { parseMultiValue } from "@/lib/multi-value"
 import { cn } from "@/lib/utils"
 import { ValueSuggestInput } from "@/components/value-suggest-input"
@@ -289,7 +290,7 @@ export function TransactionFilters({
                       }}
                     >
                       {operators.map((op) => (
-                        <option key={op} value={op}>{op}</option>
+                        <option key={op} value={op}>{OPERATOR_LABELS[op as FilterOperator] ?? op}</option>
                       ))}
                     </select>
                   )}
