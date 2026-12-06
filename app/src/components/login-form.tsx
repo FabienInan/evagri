@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader2, Lock, Mail } from "lucide-react"
 import { login } from "@/server/actions/auth"
+import { cheminDeRedirection } from "@/lib/redirection"
 
 export function LoginForm() {
   const router = useRouter()
@@ -31,9 +32,8 @@ export function LoginForm() {
         return
       }
 
-      // Only same-origin relative paths: blocks open redirects via ?from=https://evil.com.
-      const from = searchParams.get("from")
-      const redirect = from && from.startsWith("/") && !from.startsWith("//") ? from : "/"
+      // Only same-origin paths: blocks open redirects via ?from=https://evil.com or ?from=/\evil.com.
+      const redirect = cheminDeRedirection(searchParams.get("from"), window.location.origin)
       router.push(redirect)
       router.refresh()
     } catch {

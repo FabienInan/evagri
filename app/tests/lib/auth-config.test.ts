@@ -131,6 +131,19 @@ describe("Auth.js credentials provider", () => {
     expect(await authorize({ email: "inconnu@example.org", password: PASSWORD })).toBeNull()
   })
 
+  it("un courriel inconnu ou un compte verrouillé font quand même une comparaison de mot de passe", async () => {
+    const compare = vi.spyOn(bcrypt, "compare")
+    fakeDatabase([admin])
+    await authorize({ email: "inconnu@example.org", password: "x" })
+    expect(compare).toHaveBeenCalledTimes(1)
+
+    compare.mockClear()
+    fakeDatabase([{ ...admin, echecsConnexion: 5, verrouilleJusqua: new Date(Date.now() + 60_000) }])
+    await authorize({ email: admin.email, password: "x" })
+    expect(compare).toHaveBeenCalledTimes(1)
+    compare.mockRestore()
+  })
+
   it("régression : un utilisateur désactivé ne peut plus se connecter", async () => {
     fakeDatabase([{ ...admin, actif: false }])
     expect(await authorize({ email: admin.email, password: PASSWORD })).toBeNull()

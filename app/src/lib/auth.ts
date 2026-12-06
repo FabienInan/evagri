@@ -1,6 +1,7 @@
 import NextAuth from "next-auth"
 import Credentials from "next-auth/providers/credentials"
 import bcrypt from "bcryptjs"
+import { randomBytes } from "node:crypto"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { empreinteMotDePasse } from "@/lib/password-fingerprint"
@@ -19,6 +20,16 @@ const credentialsSchema = z.object({
 export const MAX_ECHECS_CONNEXION = 5
 export const DUREE_VERROU_CONNEXION_MS = 15 * 60 * 1000
 
+/**
+ * Comparaison factice : quand le compte n'existe pas ou est verrouillé, on compare quand même le mot de passe
+ * à un hachage bidon. La réponse prend alors le même temps que pour un compte réel, et ne révèle pas son existence.
+ */
+let hachageFactice: Promise<string> | null = null
+function comparerFactice(motDePasse: string): Promise<boolean> {
+  hachageFactice ??= bcrypt.hash(randomBytes(16).toString("hex"), 12)
+  return hachageFactice.then((hachage) => bcrypt.compare(motDePasse, hachage))
+}
+
 export const { handlers, auth, signIn, signOut } = NextAuth({
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
@@ -36,10 +47,17 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const utilisateur = await prisma.utilisateur.findFirst({
           where: { email: parsed.data.email, actif: true },
         })
-        if (!utilisateur) return null
+        if (!utilisateur) {
+          await comparerFactice(parsed.data.password)
+          return null
+        }
         // A locked account refuses even the right password, without comparing it. The refusal is the same
         // message as a wrong password, so the screen does not reveal that the account exists or is locked.
-        if (utilisateur.verrouilleJusqua && utilisateur.verrouilleJusqua > new Date()) return null
+        // The comparison below keeps the response time the same as for an unknown address.
+        if (utilisateur.verrouilleJusqua && utilisateur.verrouilleJusqua > new Date()) {
+          await comparerFactice(parsed.data.password)
+          return null
+        }
 
         const valid = await bcrypt.compare(parsed.data.password, utilisateur.passwordHash)
         if (!valid) {
