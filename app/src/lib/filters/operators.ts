@@ -30,3 +30,17 @@ export const DEFAULT_OPERATEURS: Record<FilterType, FilterOperator[]> = {
   ZONE_GEO: ["in"],
   REVENTE: ["="],
 }
+
+/**
+ * Opérateurs proposés pour un filtre. Les filtres créés avant l'ajout d'un opérateur gardent leur liste enregistrée :
+ * les opérateurs négatifs par défaut (ex. « ne contient pas ») y sont ajoutés juste après leur équivalent positif.
+ */
+export function operateursProposes(type: FilterType, stored: FilterOperator[] | null | undefined): FilterOperator[] {
+  const list: FilterOperator[] = stored && stored.length > 0 ? [...stored] : [...DEFAULT_OPERATEURS[type]]
+  for (const op of DEFAULT_OPERATEURS[type]) {
+    const positif = OPERATEURS_NEGATIFS[op]
+    if (!positif || list.includes(op) || !list.includes(positif)) continue
+    list.splice(list.indexOf(positif) + 1, 0, op)
+  }
+  return list
+}

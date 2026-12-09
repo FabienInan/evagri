@@ -13,8 +13,8 @@ import {
 } from "@/components/ui/card"
 import { MultiSelect } from "@/components/ui/multi-select"
 import { Switch } from "@/components/ui/switch"
-import type { FilterConfig, FilterInput, FilterOperator } from "@/types/filter"
-import { OPERATOR_LABELS } from "@/lib/filters/operators"
+import type { FilterConfig, FilterInput, FilterOperator, FilterType } from "@/types/filter"
+import { OPERATOR_LABELS, operateursProposes } from "@/lib/filters/operators"
 import { parseMultiValue } from "@/lib/multi-value"
 import { cn } from "@/lib/utils"
 import { ValueSuggestInput } from "@/components/value-suggest-input"
@@ -261,7 +261,9 @@ export function TransactionFilters({
                 : []
             const operators = isVirtual
               ? VIRTUAL_FILTER_OPERATORS[f.codeMachine as string] || [defaultOperator(f.typeFiltre)]
-              : f.operateursDisponibles || [defaultOperator(f.typeFiltre)]
+              : f.operateursDisponibles?.length
+                ? operateursProposes(f.typeFiltre as FilterType, f.operateursDisponibles)
+                : [defaultOperator(f.typeFiltre)]
             const currentOperator = values[f.id]?.operator || defaultOperator(f.typeFiltre)
             // Seuls les filtres de type MULTI_SELECT acceptent plusieurs valeurs (jointes par des
             // virgules) ; un filtre LISTE reste mono-valeur même avec l'opérateur « in ».
