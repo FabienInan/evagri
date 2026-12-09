@@ -69,12 +69,15 @@ export function FiltersAdminForm({
     [selected]
   )
 
+  // Par défaut la liste est classée A→Z ; l'ordre manuel (glisser-déposer) se retrouve avec le bouton de bascule.
+  const [tri, setTri] = useState<"alpha" | "manuel">("alpha")
+
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase()
-    return items
-      .filter((f) => f.nomFiltre.toLowerCase().includes(q))
-      .sort((a, b) => a.ordreAffichage - b.ordreAffichage)
-  }, [items, search])
+    const correspondants = items.filter((f) => f.nomFiltre.toLowerCase().includes(q))
+    if (tri === "manuel") return correspondants.sort((a, b) => a.ordreAffichage - b.ordreAffichage)
+    return correspondants.sort((a, b) => a.nomFiltre.localeCompare(b.nomFiltre, "fr", { sensitivity: "base" }))
+  }, [items, search, tri])
 
   /** Envoie l'état complet de la liste (ordre, activation, type, opérateurs) au serveur. */
   async function persist(next: Filter[]): Promise<boolean> {
@@ -122,8 +125,8 @@ export function FiltersAdminForm({
     void updateAndPersist(selected.id, { estActif: checked })
   }
 
-  // Réordonner un sous-ensemble filtré n'a pas de sens : le glisser-déposer est inactif pendant une recherche.
-  const canReorder = search.trim() === ""
+  // Le glisser-déposer n'existe qu'en ordre manuel, et pas pendant une recherche (sous-ensemble filtré).
+  const canReorder = tri === "manuel" && search.trim() === ""
 
   // Position d'insertion = slot (0..length) sous le curseur : moitié haute d'une ligne → avant la
   // ligne, moitié basse → après. Le slot `length` (sous la dernière ligne) permet d'atteindre la fin.
@@ -251,6 +254,14 @@ export function FiltersAdminForm({
           {saving && <span className="text-foreground">Enregistrement...</span>}
         </p>
         <div className="flex shrink-0 items-center gap-2">
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => setTri((t) => (t === "alpha" ? "manuel" : "alpha"))}
+            title={tri === "alpha" ? "Passer à l'ordre d'affichage (glisser-déposer)" : "Revenir au tri alphabétique"}
+          >
+            {tri === "alpha" ? "Trier : A→Z" : "Trier : ordre manuel"}
+          </Button>
           <Button size="sm" variant="secondary" className="gap-2" onClick={() => setShowCreate(true)}>
             <Plus className="h-4 w-4" />
             Ajouter un filtre

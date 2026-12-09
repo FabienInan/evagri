@@ -226,6 +226,8 @@ test("conserve un filtre désactivé après rechargement", async ({ page }) => {
 })
 
 test("réordonne les filtres et publie l'ordre", async ({ page }) => {
+  // La liste est triée A→Z par défaut : le réordonnancement se fait en ordre manuel.
+  await page.getByRole("button", { name: "Trier : A→Z" }).click()
   const handle = row(page, "Type de transaction").getByRole("button", { name: "Réordonner" })
   await expect(handle).toHaveAttribute("title", "Glisser pour réordonner")
 
