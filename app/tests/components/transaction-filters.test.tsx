@@ -39,7 +39,8 @@ const NO_FILTERS: FilterInput[] = []
 const NO_CONFIG: FilterConfig[] = []
 
 function findMultiSelectTrigger() {
-  return document.querySelector('[aria-haspopup="listbox"]') as HTMLElement | null
+  // Les listes à choix unique (SearchableSelect) portent data-choix="unique" : elles ne comptent pas.
+  return document.querySelector('[aria-haspopup="listbox"]:not([data-choix="unique"])') as HTMLElement | null
 }
 
 function findBooleanSelect() {

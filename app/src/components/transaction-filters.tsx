@@ -12,12 +12,12 @@ import {
   CardTitle,
 } from "@/components/ui/card"
 import { MultiSelect } from "@/components/ui/multi-select"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Switch } from "@/components/ui/switch"
 import type { FilterConfig, FilterInput, FilterOperator, FilterType } from "@/types/filter"
 import { OPERATOR_LABELS, operateursProposes } from "@/lib/filters/operators"
 import { parseMultiValue } from "@/lib/multi-value"
 import { cn } from "@/lib/utils"
-import { ValueSuggestInput } from "@/components/value-suggest-input"
 import { NOMS_MRC_QUEBEC } from "@/lib/referentiel/mrc-quebec"
 import { DateFilterInput } from "@/components/date-filter-input"
 import { selectStyle } from "@/lib/select-style"
@@ -269,6 +269,7 @@ export function TransactionFilters({
             // virgules) ; un filtre LISTE reste mono-valeur même avec l'opérateur « in ».
             const isMultiple = f.typeFiltre === "MULTI_SELECT" && rawOptions.length > 0
             const isBoolean = f.typeFiltre === "BOOLEEN"
+            const isMrc = (f.champ?.codeMachine ?? f.codeMachine) === "mrc"
             return (
               <div key={f.id} className="space-y-1.5">
                 <Label className="text-xs font-medium text-muted-foreground">{f.nomFiltre}</Label>
@@ -296,10 +297,26 @@ export function TransactionFilters({
                       ))}
                     </select>
                   )}
-                  {rawOptions.length > 0 ? (
+                  {isMrc ? (
+                    // Prioritaire sur la liste des valeurs : le filtre MRC propose le référentiel, avec recherche.
+                    <MultiSelect
+                      className="h-9 min-w-0 flex-1"
+                      placeholder="Choisir des MRC…"
+                      searchable
+                      options={[...NOMS_MRC_QUEBEC]}
+                      selected={parseMultiValue(values[f.id]?.value)}
+                      onChange={(selected) =>
+                        setValues((prev) => ({
+                          ...prev,
+                          [f.id]: { ...(prev[f.id] || { operator: currentOperator }), value: selected.join(",") },
+                        }))
+                      }
+                    />
+                  ) : rawOptions.length > 0 ? (
                     isMultiple ? (
                       <MultiSelect
                         className="h-9 min-w-0 flex-1"
+                        searchable
                         options={rawOptions.map((option) => option.label)}
                         selected={parseMultiValue(values[f.id]?.value)}
                         onChange={(selected) =>
@@ -310,21 +327,17 @@ export function TransactionFilters({
                         }
                       />
                     ) : (
-                      <select style={selectStyle("0.75rem", "2.25rem")} 
-                        className="h-9 min-w-0 flex-1 rounded-md border border-input bg-background pl-3 pr-9 text-sm text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      <SearchableSelect
+                        className="h-9 min-w-0 flex-1 text-sm"
+                        options={rawOptions.map((option) => option.label)}
                         value={values[f.id]?.value || ""}
-                        onChange={(e) =>
+                        onChange={(value) =>
                           setValues((prev) => ({
                             ...prev,
-                            [f.id]: { ...(prev[f.id] || { operator: defaultOperator(f.typeFiltre) }), value: e.target.value },
+                            [f.id]: { ...(prev[f.id] || { operator: defaultOperator(f.typeFiltre) }), value },
                           }))
                         }
-                      >
-                        <option value="">Tous</option>
-                        {rawOptions.map((option) => (
-                          <option key={option.value} value={option.label}>{option.label}</option>
-                        ))}
-                      </select>
+                      />
                     )
                   ) : isBoolean ? (
                     <select style={selectStyle("0.75rem", "2.25rem")} 
@@ -344,19 +357,6 @@ export function TransactionFilters({
                   ) : f.typeFiltre === "PLAGE_DATE" || f.champ?.typeDonnees === "DATE" ? (
                     <DateFilterInput
                       operator={currentOperator}
-                      value={values[f.id]?.value || ""}
-                      onChange={(value) =>
-                        setValues((prev) => ({
-                          ...prev,
-                          [f.id]: { ...(prev[f.id] || { operator: defaultOperator(f.typeFiltre) }), value },
-                        }))
-                      }
-                    />
-                  ) : (f.champ?.codeMachine ?? f.codeMachine) === "mrc" ? (
-                    <ValueSuggestInput
-                      placeholder="valeur"
-                      multiValue={currentOperator === "in"}
-                      options={NOMS_MRC_QUEBEC}
                       value={values[f.id]?.value || ""}
                       onChange={(value) =>
                         setValues((prev) => ({

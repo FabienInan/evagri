@@ -4,7 +4,13 @@ import * as React from "react"
 import { CheckIcon, ChevronDownIcon } from "lucide-react"
 import { Popover as PopoverPrimitive } from "radix-ui"
 
+import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
+
+/** Minuscules sans accents : « Montreal » trouve « Montréal ». */
+function normaliserRecherche(texte: string): string {
+  return texte.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+}
 
 /**
  * A Select-like dropdown that lets several values be picked at once. The trigger shows the current
@@ -20,6 +26,7 @@ export function MultiSelect({
   invalid,
   describedBy,
   className,
+  searchable = false,
 }: {
   options: string[]
   selected: string[]
@@ -29,15 +36,28 @@ export function MultiSelect({
   invalid?: boolean
   describedBy?: string
   className?: string
+  /** Ajoute un champ de recherche en tête du panneau pour filtrer les options. */
+  searchable?: boolean
 }) {
   const [open, setOpen] = React.useState(false)
+  const [recherche, setRecherche] = React.useState("")
+  const optionsAffichees = React.useMemo(() => {
+    const needle = normaliserRecherche(recherche.trim())
+    if (!searchable || needle === "") return options
+    return options.filter((option) => normaliserRecherche(option).includes(needle))
+  }, [options, recherche, searchable])
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next)
+    if (!next) setRecherche("")
+  }
 
   function toggle(option: string) {
     onChange(selected.includes(option) ? selected.filter((value) => value !== option) : [...selected, option])
   }
 
   return (
-    <PopoverPrimitive.Root open={open} onOpenChange={setOpen}>
+    <PopoverPrimitive.Root open={open} onOpenChange={handleOpenChange}>
       <PopoverPrimitive.Trigger
         type="button"
         disabled={disabled}
@@ -61,11 +81,21 @@ export function MultiSelect({
           className="z-50 max-h-64 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md outline-none data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
           style={{ width: "var(--radix-popover-trigger-width)" }}
         >
+          {searchable && (
+            <Input
+              type="search"
+              value={recherche}
+              onChange={(e) => setRecherche(e.target.value)}
+              placeholder="Rechercher…"
+              aria-label="Rechercher une option"
+              className="mb-1 h-8 text-sm"
+            />
+          )}
           <div role="listbox" aria-multiselectable="true">
-            {options.length === 0 ? (
+            {optionsAffichees.length === 0 ? (
               <p className="px-2 py-1.5 text-sm text-muted-foreground">Aucune option</p>
             ) : (
-              options.map((option) => {
+              optionsAffichees.map((option) => {
                 const isSelected = selected.includes(option)
                 return (
                   <button
