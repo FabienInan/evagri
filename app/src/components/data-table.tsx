@@ -341,6 +341,8 @@ export interface DataTableProps<T> {
    * et le menu « Colonnes » permet toujours de masquer. Défaut : true.
    */
   fitToWidth?: boolean
+  /** Appelé avec les colonnes réellement affichées, dans leur ordre à l'écran (ex. pour un export « tel quel »). */
+  onVisibleColumnsChange?: (columns: DataTableColumn<T>[]) => void
 }
 
 export function DataTable<T>({
@@ -364,6 +366,7 @@ export function DataTable<T>({
   columnMenuAlphabetical = false,
   columnMenuSearchable = false,
   fitToWidth = true,
+  onVisibleColumnsChange,
 }: DataTableProps<T>) {
   const visibleStorageKey = `evagri:${storageKey}:visible-columns`
   const orderStorageKey = `evagri:${storageKey}:column-order`
@@ -431,6 +434,10 @@ export function DataTable<T>({
     () => orderedColumns.filter((c) => visibleColumns.has(c.key)),
     [orderedColumns, visibleColumns]
   )
+
+  useEffect(() => {
+    onVisibleColumnsChange?.(visible)
+  }, [visible, onVisibleColumnsChange])
 
   function handleReorderColumn(fromKey: string, toKey: string) {
     const nextOrder = moveKeyBefore(orderedColumns.map((c) => c.key), fromKey, toKey)

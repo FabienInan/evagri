@@ -322,9 +322,15 @@ export function buildExportTable(input: {
   typeCode?: string | null
   candidates?: readonly string[]
 }): ExportTable {
-  const selected = new Set(input.selectedKeys)
-  const columns = buildExportColumns(input.importedFields, input.champs, input.typeCode ?? null, input.candidates ?? [])
-    .filter((column) => selected.has(column.key))
+  // Ordre des clés reçues (celui du tableau affiché) ; les clés inconnues de l'export sont ignorées.
+  const available = new Map(
+    buildExportColumns(input.importedFields, input.champs, input.typeCode ?? null, input.candidates ?? []).map(
+      (column) => [column.key, column]
+    )
+  )
+  const columns = [...new Set(input.selectedKeys)]
+    .map((key) => available.get(key))
+    .filter((column): column is ExportColumn => column !== undefined)
 
   const rows = input.transactions.map((transaction) => {
     const adjusted = input.adjustedByTransaction[transaction.id] ?? {}

@@ -2,7 +2,7 @@
 
 
 import type { DossierLocalisation } from "@/components/transaction-map/dossier-pin"
-import { useMemo, useState, useTransition } from "react"
+import { useCallback, useMemo, useState, useTransition } from "react"
 import { useLocalStorageValue } from "@/lib/local-storage-store"
 import dynamic from "next/dynamic"
 import { useRouter } from "next/navigation"
@@ -184,6 +184,12 @@ export function PanierView({
   const sortOrder = sort.order
   const [, startTransition] = useTransition()
   const router = useRouter()
+  // Colonnes affichées dans le tableau, dans leur ordre à l'écran : ce sont celles de l'export Excel.
+  const [visibleKeys, setVisibleKeys] = useState<string[]>([])
+  const handleVisibleColumns = useCallback(
+    (visible: DataTableColumn<SerializedTransaction>[]) => setVisibleKeys(visible.map((column) => column.key)),
+    []
+  )
 
   function handleSort(field: string) {
     const nextOrder = field === sortField && sortOrder === "asc" ? "desc" : "asc"
@@ -262,6 +268,7 @@ export function PanierView({
       columnMenuSearchable
       // Un panier typé affiche toutes ses colonnes prévues par défaut, quitte à faire défiler le tableau.
       fitToWidth={typeTransactionCode === null}
+      onVisibleColumnsChange={handleVisibleColumns}
       title={
         <span className="flex min-w-0 items-center gap-2">
           <span className="truncate">{nom}</span>
@@ -276,7 +283,8 @@ export function PanierView({
       toolbar={
         <>
           <PanierExcelExport
-            transactions={rows}
+            transactions={sorted}
+            visibleKeys={visibleKeys}
             nom={nom}
             importedFields={importedFields}
             champs={champs}

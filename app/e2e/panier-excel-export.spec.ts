@@ -5,25 +5,12 @@ import { fixtures } from "./fixtures"
 
 const fx = fixtures()
 
-test("affiche la date d'évaluation du dossier et le taux du panier dans l'export", async ({ page }) => {
+test("exporte directement les colonnes affichées, avec le prix actualisé", async ({ page }) => {
   await page.goto(`/paniers/${fx.paniers.source}`)
-
-  await page.getByRole("button", { name: "Exporter Excel" }).click()
-  await expect(page.getByRole("heading", { name: "Exporter en Excel" })).toBeVisible()
-  await expect(page.getByText("01/01/2026")).toBeVisible()
-  // Scoped to the export dialog: the panier header also shows the rate, so an unscoped match is ambiguous.
-  await expect(page.getByRole("dialog").getByText("5 %", { exact: true })).toBeVisible()
-})
-
-test("exporte le panier en Excel avec le prix actualisé", async ({ page }) => {
-  await page.goto(`/paniers/${fx.paniers.source}`)
-
-  await page.getByRole("button", { name: "Exporter Excel" }).click()
-  await expect(page.getByRole("heading", { name: "Exporter en Excel" })).toBeVisible()
 
   const [download] = await Promise.all([
     page.waitForEvent("download"),
-    page.getByRole("button", { name: "Exporter", exact: true }).click(),
+    page.getByRole("button", { name: "Exporter Excel" }).click(),
   ])
 
   expect(download.suggestedFilename()).toMatch(/^export-.+\.xlsx$/)
