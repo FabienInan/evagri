@@ -24,6 +24,31 @@ interface TransactionsPageClientProps {
   champs: ChampEnrichissableConfig[]
 }
 
+
+const TRI_PAR_DEFAUT: { field: string; order: "asc" | "desc" } = { field: "date_vente", order: "desc" }
+const CLE_TRI = "evagri:transactions:tri"
+
+function lireTri(): { field: string; order: "asc" | "desc" } | null {
+  try {
+    const brut = window.localStorage.getItem(CLE_TRI)
+    if (!brut) return null
+    const v = JSON.parse(brut) as { field?: unknown; order?: unknown }
+    if (typeof v.field !== "string" || v.field === "") return null
+    if (v.order !== "asc" && v.order !== "desc") return null
+    return { field: v.field, order: v.order }
+  } catch {
+    return null
+  }
+}
+
+function saveTri(tri: { field: string; order: "asc" | "desc" }) {
+  try {
+    window.localStorage.setItem(CLE_TRI, JSON.stringify(tri))
+  } catch {
+    // Stockage indisponible (navigation privée, quota) : le tri reste actif pour la session.
+  }
+}
+
 export function TransactionsPageClient({
   initialData,
   filtersConfig,
@@ -49,8 +74,8 @@ export function TransactionsPageClient({
 
   const [transactions, setTransactions] = useState<TransactionRow[]>(initialData.transactions)
   const [total, setTotal] = useState(initialData.total)
-  const [sortField, setSortField] = useState("date_vente")
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("desc")
+  const [sortField, setSortField] = useState(TRI_PAR_DEFAUT.field)
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(TRI_PAR_DEFAUT.order)
   const [page, setPage] = useState(1)
   const [hasMore, setHasMore] = useState(initialData.transactions.length < initialData.total)
   const [loading, setLoading] = useState(false)
@@ -63,7 +88,9 @@ export function TransactionsPageClient({
   const [syncedFrom, setSyncedFrom] = useState({ initialData, filters })
   if (syncedFrom.initialData !== initialData || syncedFrom.filters !== filters) {
     setSyncedFrom({ initialData, filters })
-    if (!filters.length) {
+    // initialData est trié par défaut : on ne l'applique que si le tri courant est aussi celui par défaut.
+    const triParDefaut = sortField === TRI_PAR_DEFAUT.field && sortOrder === TRI_PAR_DEFAUT.order
+    if (!filters.length && triParDefaut) {
       setTransactions(initialData.transactions)
       setTotal(initialData.total)
       setPage(1)
@@ -130,22 +157,37 @@ export function TransactionsPageClient({
     await loadPage(1, newFilters, true)
   }
 
-  async function handleSort(field: string) {
-    const nextOrder = sortField === field && sortOrder === "asc" ? "desc" : "asc"
+  // Recharge la première page avec un tri donné ; le tri est mémorisé pour les prochaines visites.
+  async function chargerAvecTri(field: string, order: "asc" | "desc") {
     setSortField(field)
-    setSortOrder(nextOrder)
+    setSortOrder(order)
+    saveTri({ field, order })
     const res = await searchTransactions({
       page: 1,
       pageSize: PAGE_SIZE,
       filters,
       sortField: field,
-      sortOrder: nextOrder,
+      sortOrder: order,
     })
     setTransactions(res.transactions)
     setTotal(res.total)
     setPage(1)
     setHasMore(res.transactions.length === PAGE_SIZE && PAGE_SIZE < res.total)
   }
+
+  async function handleSort(field: string) {
+    const nextOrder = sortField === field && sortOrder === "asc" ? "desc" : "asc"
+    await chargerAvecTri(field, nextOrder)
+  }
+
+  // Au montage, on restaure le tri mémorisé (initialData est trié par défaut, il faut donc recharger).
+  useEffect(() => {
+    const saved = lireTri()
+    if (!saved || (saved.field === TRI_PAR_DEFAUT.field && saved.order === TRI_PAR_DEFAUT.order)) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- restauration d'une préférence stockée au montage
+    chargerAvecTri(saved.field, saved.order)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- exécuté une seule fois au montage
+  }, [])
 
   // Contexte transmis aux fiches : la navigation précédent/suivant doit rester dans la liste filtrée.
   const detailQuery = buildTransactionDetailQuery({ filters, sortField, sortOrder })
