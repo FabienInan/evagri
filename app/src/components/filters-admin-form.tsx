@@ -276,7 +276,7 @@ export function FiltersAdminForm({
           {lastSaved === "__all__" && !dirty && <span className="text-primary">Enregistré ✓</span>}
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          <Button size="sm" variant="outline" className="gap-2" onClick={() => setShowCreate(true)}>
+          <Button size="sm" variant="secondary" className="gap-2" onClick={() => setShowCreate(true)}>
             <Plus className="h-4 w-4" />
             Ajouter un filtre
           </Button>

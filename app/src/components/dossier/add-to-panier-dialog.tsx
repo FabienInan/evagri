@@ -72,7 +72,7 @@ function AddToPanierDialogContent({
       </div>
 
       <div className="flex justify-end gap-2 border-t border-border pt-4">
-        <Button variant="outline" onClick={() => onOpenChange(false)} disabled={saving}>
+        <Button variant="secondary" onClick={() => onOpenChange(false)} disabled={saving}>
           Fermer
         </Button>
         <Button onClick={handleConfirm} disabled={saving || !panierId || count === 0}>

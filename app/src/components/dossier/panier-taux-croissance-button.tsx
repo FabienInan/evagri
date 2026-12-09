@@ -46,7 +46,7 @@ export function PanierTauxCroissanceButton({
 
   return (
     <>
-      <Button variant="outline" size="sm" className="h-8 gap-2 text-xs" onClick={openModal}>
+      <Button variant="secondary" size="sm" className="h-8 gap-2 text-xs" onClick={openModal}>
         <Percent className="h-4 w-4" />
         {tauxCroissancePct === null ? "Taux de croissance" : `Taux : ${tauxCroissancePct} %`}
       </Button>
@@ -69,7 +69,7 @@ export function PanierTauxCroissanceButton({
             </div>
             {error && <p className="text-sm text-destructive">{error}</p>}
             <div className="flex justify-end gap-2 pt-1">
-              <Button variant="outline" size="sm" onClick={() => setOpen(false)} disabled={saving}>
+              <Button variant="secondary" size="sm" onClick={() => setOpen(false)} disabled={saving}>
                 Annuler
               </Button>
               <Button size="sm" onClick={handleSave} disabled={saving}>

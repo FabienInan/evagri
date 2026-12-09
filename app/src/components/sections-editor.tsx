@@ -349,7 +349,7 @@ export const SectionsEditor = forwardRef<SectionsEditorHandle, {
               onKeyDown={(e) => e.key === "Enter" && addSection()}
               className="h-9 max-w-sm"
             />
-            <Button variant="outline" onClick={addSection} className="gap-2 rounded-lg">
+            <Button variant="secondary" onClick={addSection} className="gap-2 rounded-lg">
               <Plus className="h-4 w-4" />
               Ajouter une section
             </Button>

@@ -53,7 +53,7 @@ export function PanierDeleteButton({ panierId, nom }: { panierId: string; nom: s
           </p>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" size="sm" onClick={() => setConfirmOpen(false)} disabled={deleting}>
+            <Button variant="secondary" size="sm" onClick={() => setConfirmOpen(false)} disabled={deleting}>
               Annuler
             </Button>
             <Button variant="destructive" size="sm" onClick={() => void handleDelete()} disabled={deleting}>

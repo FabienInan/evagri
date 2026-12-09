@@ -33,7 +33,7 @@ export function TransactionsToolbar({ embedded = false }: { embedded?: boolean }
       )}
     >
       <div className="flex shrink-0 items-center gap-2">
-        <Button variant="outline" size="sm" className="gap-2" onClick={toggleFilters}>
+        <Button variant="secondary" size="sm" className="gap-2" onClick={toggleFilters}>
           {showFilters ? (
             <>
               <PanelLeftClose className="h-4 w-4" />

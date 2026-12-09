@@ -91,7 +91,7 @@ export function DocumentsPanel({
               }}
             />
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               className="gap-2 w-fit"
               disabled={pending}

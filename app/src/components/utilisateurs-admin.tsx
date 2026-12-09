@@ -168,7 +168,7 @@ export function UtilisateursAdmin({
                   <td className="p-2 text-right">
                     <div className="flex justify-end gap-2">
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         disabled={estMoi || enCours}
                         title={estMoi ? "Modifiez votre propre mot de passe depuis votre compte" : undefined}
@@ -189,7 +189,7 @@ export function UtilisateursAdmin({
                         Réinitialiser le mot de passe
                       </Button>
                       <Button
-                        variant="outline"
+                        variant="secondary"
                         size="sm"
                         disabled={estMoi || enCours}
                         title={estMoi ? "Vous ne pouvez pas modifier votre propre compte" : undefined}

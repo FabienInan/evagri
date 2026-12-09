@@ -50,6 +50,10 @@
 }
 
 @theme {
+  /* Charte graphique EVAGRI : Maïs #ffc40c, Charbon #4d4d4f, Gazon #66995c. */
+  --color-mais: #ffc40c;
+  --color-charbon: #4d4d4f;
+  --color-gazon: #66995c;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);

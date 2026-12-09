@@ -31,7 +31,7 @@ export function TransactionMapSelectedPanel({
             {selectedCount > 1 ? "s" : ""}
           </span>
         </div>
-        <Button size="sm" variant="outline" className="w-full gap-2" onClick={onClear}>
+        <Button size="sm" variant="secondary" className="w-full gap-2" onClick={onClear}>
           <Trash2 className="h-4 w-4" />
           Supprimer la sélection
         </Button>
@@ -41,7 +41,7 @@ export function TransactionMapSelectedPanel({
             Filtrer dans la liste
           </Button>
         )}
-        <Button size="sm" variant="outline" className="w-full gap-2" onClick={onAddToPanier}>
+        <Button size="sm" variant="secondary" className="w-full gap-2" onClick={onAddToPanier}>
           <Plus className="h-4 w-4" />
           Ajouter au panier
         </Button>

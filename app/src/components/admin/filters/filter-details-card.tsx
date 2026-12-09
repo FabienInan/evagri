@@ -85,7 +85,7 @@ export function FilterDetailsCard({
                     {FILTER_TYPE_LABELS[selectedRecommended]}
                   </p>
                 </div>
-                <Button variant="outline" size="sm" onClick={() => onTypeChange(selectedRecommended)}>
+                <Button variant="secondary" size="sm" onClick={() => onTypeChange(selectedRecommended)}>
                   Appliquer
                 </Button>
               </div>

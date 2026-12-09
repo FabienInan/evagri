@@ -336,7 +336,7 @@ export function FicheTransactionClient({
             ))}
           </ul>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" size="sm" onClick={() => setTypeAConfirmer(null)}>
+            <Button variant="secondary" size="sm" onClick={() => setTypeAConfirmer(null)}>
               Annuler
             </Button>
             <Button
@@ -364,7 +364,7 @@ export function FicheTransactionClient({
             « Analysée » uniquement si toutes les règles sont respectées.
           </p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" size="sm" onClick={() => setAnalyseConfirmOpen(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setAnalyseConfirmOpen(false)}>
               Annuler
             </Button>
             <Button
@@ -390,7 +390,7 @@ export function FicheTransactionClient({
             historique et la date d&apos;analyse sont conservés.
           </p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" size="sm" onClick={() => setReopenConfirmOpen(false)}>
+            <Button variant="secondary" size="sm" onClick={() => setReopenConfirmOpen(false)}>
               Annuler
             </Button>
             <Button
@@ -417,7 +417,7 @@ export function FicheTransactionClient({
             Vous pouvez corriger les valeurs, ou forcer la sauvegarde telle quelle.
           </p>
           <div className="flex justify-end gap-2 pt-1">
-            <Button variant="outline" size="sm" onClick={() => setWarning(null)}>
+            <Button variant="secondary" size="sm" onClick={() => setWarning(null)}>
               Corriger
             </Button>
             <Button size="sm" onClick={() => confirmWarning()}>

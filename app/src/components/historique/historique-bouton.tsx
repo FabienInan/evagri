@@ -55,7 +55,7 @@ export function HistoriqueBouton({ cible, titre }: { cible: CibleHistorique; tit
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         className="gap-2"
         onClick={() => {

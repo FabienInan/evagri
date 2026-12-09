@@ -399,7 +399,7 @@ export function TransactionFilters({
             <Search className="h-4 w-4" />
             Rechercher
           </Button>
-          <Button type="button" variant="outline" size="icon" onClick={handleReset} aria-label="Réinitialiser les filtres">
+          <Button type="button" variant="secondary" size="icon" onClick={handleReset} aria-label="Réinitialiser les filtres">
             <RotateCcw className="h-4 w-4" />
           </Button>
         </div>

@@ -282,7 +282,7 @@ export function ChampEditPanel({
             <Button onClick={onSave} disabled={saving} className="flex-1 rounded-lg">
               {saving ? "Enregistrement..." : lastSaved === selected.id ? "Enregistré ✓" : "Enregistrer"}
             </Button>
-            <Button variant="outline" onClick={onToggleActif} disabled={toggling} className="rounded-lg">
+            <Button variant="secondary" onClick={onToggleActif} disabled={toggling} className="rounded-lg">
               {selected.actif ? "Désactiver" : "Réactiver"}
             </Button>
           </CardFooter>

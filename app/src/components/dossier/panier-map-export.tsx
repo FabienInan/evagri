@@ -157,7 +157,7 @@ export function PanierMapExport({
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         size="sm"
         className="h-8 gap-2 text-xs"
         onClick={handleExport}

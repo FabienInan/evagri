@@ -123,7 +123,7 @@ export function DossierFormDialog({
               Chiffres uniquement, jusqu&apos;à 5 lots séparés par une virgule, un point-virgule ou un retour à la ligne.
             </p>
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={handleRecherche}
               disabled={recherche || saving || !lots.trim()}
@@ -188,7 +188,7 @@ export function DossierFormDialog({
 
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={saving}>
             Annuler
           </Button>
           <Button size="sm" onClick={handleSubmit} disabled={saving || recherche}>

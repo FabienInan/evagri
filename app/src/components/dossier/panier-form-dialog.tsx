@@ -82,7 +82,7 @@ export function PanierFormDialog({
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex justify-end gap-2 pt-1">
-          <Button variant="outline" size="sm" onClick={onClose} disabled={saving}>
+          <Button variant="secondary" size="sm" onClick={onClose} disabled={saving}>
             Annuler
           </Button>
           <Button size="sm" onClick={handleSubmit} disabled={saving}>

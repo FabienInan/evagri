@@ -132,7 +132,7 @@ export function FicheActions({
     <div className="flex flex-wrap items-center justify-center gap-2">
       {isEdition ? (
         <>
-          <Button variant="outline" size="sm" className="gap-2" disabled={saving} onClick={onSave}>
+          <Button variant="secondary" size="sm" className="gap-2" disabled={saving} onClick={onSave}>
             <Save className="h-4 w-4" />
             Enregistrer
           </Button>
@@ -143,11 +143,11 @@ export function FicheActions({
         </>
       ) : (
         <>
-          <Button variant="outline" size="sm" className="gap-2" disabled={saving} onClick={onReopen}>
+          <Button variant="secondary" size="sm" className="gap-2" disabled={saving} onClick={onReopen}>
             <RotateCcw className="h-4 w-4" />
             Rouvrir
           </Button>
-          <Button variant="outline" size="sm" className="gap-2" onClick={onAddToPanier}>
+          <Button variant="secondary" size="sm" className="gap-2" onClick={onAddToPanier}>
             <Plus className="h-4 w-4" />
             Ajouter au panier
           </Button>
