@@ -31,6 +31,7 @@ vi.mock("@/lib/cadastre", () => {
 let orgId = ""
 let analyseeId = ""
 let nonAnalyseeId = ""
+let typologieId = ""
 const previousOrganisationId = process.env.DEFAULT_ORGANISATION_ID
 
 beforeAll(async () => {
@@ -46,11 +47,16 @@ beforeAll(async () => {
     data: { organisationId: orgId, systemeSource: "TEST", statut: "NON_ANALYSEE" },
   })
   nonAnalyseeId = b.id
+  const typologie = await prisma.typologie.create({
+    data: { organisationId: orgId, code: "TERRES_CULTIVEES", nom: "Terres cultivées", ordre: 1 },
+  })
+  typologieId = typologie.id
 })
 
 afterAll(async () => {
   await prisma.panierTransaction.deleteMany({ where: { panier: { organisationId: orgId } } })
   await prisma.panier.deleteMany({ where: { organisationId: orgId } })
+  await prisma.typologie.deleteMany({ where: { organisationId: orgId } })
   await prisma.dossier.deleteMany({ where: { organisationId: orgId } })
   await prisma.transaction.deleteMany({ where: { organisationId: orgId } })
   await prisma.journalAudit.deleteMany({ where: { organisationId: orgId } })
@@ -161,7 +167,12 @@ describe("E2E — cycle de vie dossier → panier → transactions", () => {
 
   it("crée un panier dans le dossier", async () => {
     const { createPanier, listPaniersForDossier } = await import("@/server/actions/dossier")
-    const res = await createPanier({ dossierId, nom: "Comparables cultivés", tauxCroissancePct: 3.25 })
+    const res = await createPanier({
+      dossierId,
+      nom: "Comparables cultivés",
+      typeTransactionId: typologieId,
+      tauxCroissancePct: 3.25,
+    })
     expect(res.ok).toBe(true)
     if (!res.ok) return
     panierId = res.id

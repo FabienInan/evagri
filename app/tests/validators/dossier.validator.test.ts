@@ -80,21 +80,23 @@ describe("createDossierSchema", () => {
 
 describe("createPanierSchema", () => {
   it("exige un nom non vide", () => {
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "  ", tauxCroissancePct: 3 }).success).toBe(false)
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "Panier", tauxCroissancePct: 3 }).success).toBe(true)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "  ", typeTransactionId: "t1", tauxCroissancePct: 3 }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "Panier", typeTransactionId: "t1", tauxCroissancePct: 3 }).success).toBe(true)
   })
 
-  it("accepte un typeTransactionId null ou absent", () => {
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: null, tauxCroissancePct: 3 }).success).toBe(true)
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", tauxCroissancePct: 3 }).success).toBe(true)
+  it("exige un type de transaction", () => {
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: null, tauxCroissancePct: 3 }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "", tauxCroissancePct: 3 }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", tauxCroissancePct: 3 }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "t1", tauxCroissancePct: 3 }).success).toBe(true)
   })
 
   it("exige un taux de croissance entre 0 et 100 %", () => {
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P" }).success).toBe(false)
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", tauxCroissancePct: Number.NaN }).success).toBe(false)
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", tauxCroissancePct: -1 }).success).toBe(false)
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", tauxCroissancePct: 101 }).success).toBe(false)
-    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", tauxCroissancePct: 3.25 }).success).toBe(true)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "t1" }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "t1", tauxCroissancePct: Number.NaN }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "t1", tauxCroissancePct: -1 }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "t1", tauxCroissancePct: 101 }).success).toBe(false)
+    expect(createPanierSchema.safeParse({ dossierId: "d1", nom: "P", typeTransactionId: "t1", tauxCroissancePct: 3.25 }).success).toBe(true)
   })
 })
 

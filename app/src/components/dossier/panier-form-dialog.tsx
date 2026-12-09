@@ -25,6 +25,7 @@ export function PanierFormDialog({
   const [tauxCroissance, setTauxCroissance] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const typeManquant = typeTransactionId === ""
 
   async function handleSubmit() {
     setSaving(true)
@@ -33,7 +34,7 @@ export function PanierFormDialog({
     const res = await createPanier({
       dossierId,
       nom,
-      typeTransactionId: typeTransactionId || null,
+      typeTransactionId,
       tauxCroissancePct: taux,
     })
     setSaving(false)
@@ -65,14 +66,16 @@ export function PanierFormDialog({
           </p>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="type-panier">Type de transaction (optionnel)</Label>
+          <Label htmlFor="type-panier">Type de transaction</Label>
           <select style={selectStyle("0.75rem", "2.25rem")} 
             id="type-panier"
             className="h-9 w-full rounded-md border border-border bg-card px-3 text-sm text-foreground"
             value={typeTransactionId}
             onChange={(e) => setTypeTransactionId(e.target.value)}
           >
-            <option value="">— Aucun —</option>
+            <option value="" disabled>
+              Choisir un type
+            </option>
             {typologies.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.nom}
@@ -85,7 +88,7 @@ export function PanierFormDialog({
           <Button variant="secondary" size="sm" onClick={onClose} disabled={saving}>
             Annuler
           </Button>
-          <Button size="sm" onClick={handleSubmit} disabled={saving}>
+          <Button size="sm" onClick={handleSubmit} disabled={saving || typeManquant}>
             Créer
           </Button>
         </div>

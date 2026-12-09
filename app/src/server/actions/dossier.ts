@@ -162,7 +162,7 @@ export async function getDossierLocalisation(
 export async function createPanier(input: {
   dossierId: string
   nom: string
-  typeTransactionId?: string | null
+  typeTransactionId: string
   tauxCroissancePct: number
 }): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const acces = await verifierZone("evaluation")

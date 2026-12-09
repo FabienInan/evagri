@@ -28,6 +28,7 @@ test("crée un dossier puis un panier depuis le détail", async ({ page }) => {
   await page.getByRole("button", { name: "Nouveau panier" }).click()
   await page.getByLabel("Nom du panier").fill("Panier créé par test")
   await page.getByLabel("Taux de croissance annuel (%)").fill("3")
+  await page.getByLabel("Type de transaction").selectOption({ label: "Terres cultivées" })
   await page.getByRole("button", { name: "Créer" }).click()
 
   // La création route vers la vue du panier, encore vide.

@@ -55,8 +55,8 @@ test("création de panier : le type de transaction est pris en compte", async ({
   await page.getByRole("button", { name: "Nouveau panier" }).click()
   const dialog = page.getByRole("dialog", { name: "Nouveau panier" })
 
-  await dialog.getByLabel("Type de transaction (optionnel)").selectOption({ label: "Terres cultivées" })
-  await expect(dialog.getByLabel("Type de transaction (optionnel)")).toHaveValue(/.+/)
+  await dialog.getByLabel("Type de transaction").selectOption({ label: "Terres cultivées" })
+  await expect(dialog.getByLabel("Type de transaction")).toHaveValue(/.+/)
   await expect(dialog).toBeVisible()
 })
 

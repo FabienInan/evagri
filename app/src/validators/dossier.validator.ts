@@ -51,7 +51,7 @@ const tauxCroissancePctSchema = z
 export const createPanierSchema = z.object({
   dossierId: z.string().min(1),
   nom: z.string().trim().min(1, "Le nom du panier est requis.").max(200),
-  typeTransactionId: z.string().min(1).nullable().optional(),
+  typeTransactionId: z.string({ message: "Le type de transaction est obligatoire." }).min(1, "Le type de transaction est obligatoire."),
   tauxCroissancePct: tauxCroissancePctSchema,
 })
 
