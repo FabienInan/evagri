@@ -52,12 +52,12 @@ function createPinIcon(numero: string, color: string | null): L.DivIcon {
   })
 }
 
-/** Pin jaune du dossier, même couleur que sur la carte de l'application, avec son numéro de dossier. */
+/** Pin jaune du dossier, même couleur que sur la carte de l'application, étiqueté « Sujet ». */
 const DOSSIER_PIN_COLOR = "#facc15"
-function createDossierPinIcon(numeroDossier: string): L.DivIcon {
+function createDossierPinIcon(): L.DivIcon {
   return L.divIcon({
     className: "panier-export-pin",
-    html: `<div class="panier-export-pin-inner" style="background:${DOSSIER_PIN_COLOR};color:#1f2937">Dossier ${escapeHtml(numeroDossier)}</div>`,
+    html: `<div class="panier-export-pin-inner" style="background:${DOSSIER_PIN_COLOR};color:#1f2937">Sujet</div>`,
     iconSize: [0, 0],
   })
 }
@@ -217,7 +217,7 @@ export function PanierMapExport({
               {dossier && (
                 <Marker
                   position={[dossier.latitude, dossier.longitude]}
-                  icon={createDossierPinIcon(dossier.numeroDossier)}
+                  icon={createDossierPinIcon()}
                   zIndexOffset={1000}
                 />
               )}
