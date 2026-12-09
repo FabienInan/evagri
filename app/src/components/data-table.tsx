@@ -61,7 +61,7 @@ function normalizeForSearch(text: string): string {
 
 function ColumnMenu<T>({
   columns,
-  visibleColumns,
+  shownKeys,
   toggleColumn,
   hasUserOverride,
   resetColumns,
@@ -69,7 +69,8 @@ function ColumnMenu<T>({
   searchable,
 }: {
   columns: DataTableColumn<T>[]
-  visibleColumns: Set<string>
+  /** Colonnes réellement affichées (préférence + dépendances). */
+  shownKeys: Set<string>
   toggleColumn: (key: string) => void
   hasUserOverride: boolean
   resetColumns: () => void
@@ -111,16 +112,28 @@ function ColumnMenu<T>({
           )}
           <div className="flex-1 overflow-y-auto pr-1">
             <div className="space-y-0.5">
-              {menuColumns.map((col) => (
-                <label key={col.key} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted">
-                  <input
-                    type="checkbox"
-                    checked={visibleColumns.has(col.key)}
-                    onChange={() => toggleColumn(col.key)}
-                  />
-                  {col.label}
-                </label>
-              ))}
+              {menuColumns.map((col) => {
+                const source = col.dependsOn ? columns.find((c) => c.key === col.dependsOn) : undefined
+                const bloquee = source !== undefined && !shownKeys.has(source.key)
+                return (
+                  <label
+                    key={col.key}
+                    className={cn(
+                      "flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-muted",
+                      bloquee && "text-muted-foreground"
+                    )}
+                    title={bloquee ? `Affichée avec « ${source.label} »` : undefined}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={shownKeys.has(col.key)}
+                      disabled={bloquee}
+                      onChange={() => toggleColumn(col.key)}
+                    />
+                    {col.label}
+                  </label>
+                )
+              })}
               {menuColumns.length === 0 && (
                 <p className="px-2 py-1.5 text-sm text-muted-foreground">Aucune colonne trouvée</p>
               )}
@@ -430,10 +443,17 @@ export function DataTable<T>({
   }, [widthsStorageKey, persistVisibleColumns])
 
   const orderedColumns = useMemo(() => applySavedOrder(columns, columnOrder), [columns, columnOrder])
-  const visible = useMemo(
-    () => orderedColumns.filter((c) => visibleColumns.has(c.key)),
-    [orderedColumns, visibleColumns]
-  )
+  // Une colonne dépendante n'est affichée que si sa colonne source l'est (préférence seule ne suffit pas).
+  const shownKeys = useMemo(() => {
+    const keys = new Set<string>()
+    for (const c of orderedColumns) {
+      if (!visibleColumns.has(c.key)) continue
+      if (c.dependsOn && orderedColumns.some((s) => s.key === c.dependsOn) && !visibleColumns.has(c.dependsOn)) continue
+      keys.add(c.key)
+    }
+    return keys
+  }, [orderedColumns, visibleColumns])
+  const visible = useMemo(() => orderedColumns.filter((c) => shownKeys.has(c.key)), [orderedColumns, shownKeys])
 
   useEffect(() => {
     onVisibleColumnsChange?.(visible)
@@ -477,7 +497,7 @@ export function DataTable<T>({
             {toolbar}
             <ColumnMenu
               columns={columns}
-              visibleColumns={visibleColumns}
+              shownKeys={shownKeys}
               toggleColumn={toggleColumn}
               hasUserOverride={hasUserOverride || !!columnOrder}
               alphabetical={columnMenuAlphabetical}

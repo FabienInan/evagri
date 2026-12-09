@@ -16,6 +16,8 @@ export interface ExportColumn {
   defaultVisible: boolean
   /** Colonne prévue pour le type de transaction du panier (en tête de l'export). */
   inType?: boolean
+  /** Pour un indicateur ajusté d'un champ calculé : codeMachine du champ dont il dépend. */
+  dependDeChamp?: string
 }
 
 export const EXPORT_NATURE_LABELS: Record<ExportColumnNature, string> = {
@@ -72,6 +74,7 @@ export function colonnesAjusteesChamps(champs: ChampEnrichissableConfig[]): Expo
       nature: "ajuste",
       typeDonnees: champ.typeDonnees,
       defaultVisible: true,
+      dependDeChamp: champ.codeMachine,
     }))
 }
 

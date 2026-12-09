@@ -16,6 +16,7 @@ import { buildPanierDetailQuery } from "@/lib/transaction-filters"
 import { buildTransactionFieldColumns } from "@/lib/transaction-columns"
 import { formatCellValue } from "@/lib/format"
 import { computeIndicateursAjustesByTransaction } from "@/lib/analyse-dossier"
+import { colonnesAjusteesChamps } from "@/lib/excel-export"
 import {
   collectFieldCodes,
   panierColumnsForType,
@@ -140,7 +141,22 @@ function usePanierColumns(
       ),
     }
 
-    return [numeroCol, ...fieldCols, actionCol]
+    // Champs calculés dépendant du prix : leur valeur ajustée au temps (« … ajusté ») s'affiche et s'exporte.
+    // Affichée seulement si la colonne du champ calculé est affichée (dependsOn), donc exportée avec elle.
+    const colonnesDisponibles = new Set(fieldCols.map((column) => column.key))
+    const ajustesChampsCols: DataTableColumn<SerializedTransaction>[] = colonnesAjusteesChamps(champs).map((column) => ({
+      key: column.key,
+      label: column.label,
+      numeric: true,
+      sortable: false,
+      defaultVisible: true,
+      minWidth: 130,
+      priority: 1,
+      dependsOn: column.dependDeChamp && colonnesDisponibles.has(column.dependDeChamp) ? column.dependDeChamp : undefined,
+      render: (row) => formatCellValue(adjustedById[row.id]?.[column.key] ?? null, column.typeDonnees),
+    }))
+
+    return [numeroCol, ...fieldCols, ...ajustesChampsCols, actionCol]
   }, [importedFields, champs, typeCode, candidates, adjustedById, numeroById, onView, onRemove])
 }
 
@@ -223,9 +239,9 @@ export function PanierView({
   const adjustedById = useMemo(
     () =>
       dateEvaluation !== null && tauxCroissancePct !== null
-        ? computeIndicateursAjustesByTransaction({ dateEvaluation, tauxCroissancePct }, rows)
+        ? computeIndicateursAjustesByTransaction({ dateEvaluation, tauxCroissancePct }, rows, champs)
         : {},
-    [rows, dateEvaluation, tauxCroissancePct]
+    [rows, dateEvaluation, tauxCroissancePct, champs]
   )
   const candidates = useMemo(
     () => collectFieldCodes(champs, importedFields.map((field) => field.code), rows),
