@@ -1,7 +1,6 @@
 "use client"
 
 import { useMemo, useRef, useState, type DragEvent } from "react"
-import { Save } from "lucide-react"
 import { createFilter, deleteFilter, publishFilters } from "@/server/actions/filters"
 import { Button } from "@/components/ui/button"
 import { Plus } from "lucide-react"
@@ -24,14 +23,8 @@ export function FiltersAdminForm({
   const [items, setItems] = useState<Filter[]>(filters)
   const [search, setSearch] = useState("")
   const [selectedId, setSelectedId] = useState<string | null>(filters[0]?.id ?? null)
-  const [lastSaved, setLastSaved] = useState<string | null>(null)
-  // Rien n'est envoyé au serveur avant « Enregistrer » : créations, suppressions et modifications sont en attente.
-  type PendingCreate = { tempId: string; input: CreateFilterInput }
-  const [pendingCreates, setPendingCreates] = useState<PendingCreate[]>([])
-  const [pendingDeletes, setPendingDeletes] = useState<string[]>([])
-  const [baseline, setBaseline] = useState<string>(() => JSON.stringify(filters))
-  const dirty = pendingCreates.length > 0 || pendingDeletes.length > 0 || JSON.stringify(items) !== baseline
-  const [publishing, setPublishing] = useState(false)
+  // Chaque action (ajout, suppression, type, activation, ordre) est envoyée au serveur tout de suite.
+  const [saving, setSaving] = useState(false)
   const [createError, setCreateError] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -83,13 +76,42 @@ export function FiltersAdminForm({
       .sort((a, b) => a.ordreAffichage - b.ordreAffichage)
   }, [items, search])
 
-  function updateLocal(id: string, patch: Partial<Filter>) {
-    setItems((prev) => prev.map((f) => (f.id === id ? ({ ...f, ...patch } as Filter) : f)))
+  /** Envoie l'état complet de la liste (ordre, activation, type, opérateurs) au serveur. */
+  async function persist(next: Filter[]): Promise<boolean> {
+    setSaving(true)
+    setActionError(null)
+    try {
+      const result = await publishFilters(
+        next.map((f) => ({
+          id: f.id,
+          ordreAffichage: f.ordreAffichage,
+          estActif: f.estActif,
+          typeFiltre: f.typeFiltre as FilterType,
+          operateursDisponibles: f.operateursDisponibles,
+        }))
+      )
+      if (!result.ok) {
+        setActionError(result.error)
+        return false
+      }
+      return true
+    } catch {
+      setActionError("Échec de l'enregistrement de la configuration.")
+      return false
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  /** Modifie un filtre puis enregistre la liste ; la liste locale ne change qu'après réussite du serveur. */
+  async function updateAndPersist(id: string, patch: Partial<Filter>) {
+    const next = items.map((f) => (f.id === id ? ({ ...f, ...patch } as Filter) : f))
+    if (await persist(next)) setItems(next)
   }
 
   function handleTypeChange(value: FilterType) {
     if (!selected) return
-    updateLocal(selected.id, {
+    void updateAndPersist(selected.id, {
       typeFiltre: value,
       operateursDisponibles: DEFAULT_OPERATEURS[value],
     })
@@ -97,7 +119,7 @@ export function FiltersAdminForm({
 
   function handleToggleActive(checked: boolean) {
     if (!selected) return
-    updateLocal(selected.id, { estActif: checked })
+    void updateAndPersist(selected.id, { estActif: checked })
   }
 
   // Réordonner un sous-ensemble filtré n'a pas de sens : le glisser-déposer est inactif pendant une recherche.
@@ -124,12 +146,13 @@ export function FiltersAdminForm({
     if (next !== dropIndex) setDropIndex(next)
   }
 
-  function handleDrop(e: DragEvent<HTMLDivElement>) {
+  async function handleDrop(e: DragEvent<HTMLDivElement>) {
     e.preventDefault()
     if (!canReorder || !draggedId || dropIndex === null) return
-    setItems(moveItemToIndex(filtered, draggedId, dropIndex))
+    const next = moveItemToIndex(filtered, draggedId, dropIndex)
     setDraggedId(null)
     setDropIndex(null)
+    if (await persist(next)) setItems(next)
   }
 
   async function handleCreate(formData: FormData) {
@@ -176,12 +199,16 @@ export function FiltersAdminForm({
       }
     }
 
-    // Pas d'appel serveur ici : le filtre est ajouté à la liste et créé à « Enregistrer ».
-    // Clé temporaire d'affichage uniquement. crypto.randomUUID n'existe pas hors contexte sécurisé (HTTP sur IP).
-    const tempId = `new-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+    setSaving(true)
+    const result = await createFilter(input)
+    setSaving(false)
+    if (!result.ok) {
+      setCreateError(result.error)
+      return
+    }
     const champ = input.champId ? (champs.find((c) => c.id === input.champId) ?? null) : null
     const filter: Filter = {
-      id: tempId,
+      id: result.filter.id,
       nomFiltre: input.nomFiltre,
       typeFiltre: input.typeFiltre,
       estActif: true,
@@ -200,71 +227,20 @@ export function FiltersAdminForm({
       ordreAffichage: input.ordreAffichage,
     }
     setItems((prev) => [...prev, filter])
-    setPendingCreates((prev) => [...prev, { tempId, input }])
-    setSelectedId(tempId)
+    setSelectedId(filter.id)
     setShowCreate(false)
   }
 
-  function handleDelete(id: string) {
+  async function handleDelete(id: string) {
     setActionError(null)
+    const result = await deleteFilter(id)
+    if (!result.ok) {
+      setActionError(result.error)
+      return
+    }
     const remaining = items.filter((f) => f.id !== id)
     setItems(remaining)
-    if (id.startsWith("new-")) {
-      setPendingCreates((prev) => prev.filter((p) => p.tempId !== id))
-    } else {
-      setPendingDeletes((prev) => [...prev, id])
-    }
     setSelectedId((current) => (current === id ? (remaining[0]?.id ?? null) : current))
-  }
-
-  /** Envoie tout en une fois : créations, suppressions, puis ordre, activation et type. */
-  async function handlePublish() {
-    setPublishing(true)
-    setActionError(null)
-    try {
-      const idMap = new Map<string, string>()
-      for (const pending of pendingCreates) {
-        const result = await createFilter(pending.input)
-        if (!result.ok) {
-          setActionError(result.error)
-          return
-        }
-        const realId = result.filter.id
-        idMap.set(pending.tempId, realId)
-        setItems((prev) => prev.map((f) => (f.id === pending.tempId ? { ...f, id: realId } : f)))
-        setSelectedId((current) => (current === pending.tempId ? realId : current))
-        setPendingCreates((prev) => prev.filter((p) => p.tempId !== pending.tempId))
-      }
-      for (const id of pendingDeletes) {
-        const result = await deleteFilter(id)
-        if (!result.ok) {
-          setActionError(result.error)
-          return
-        }
-        setPendingDeletes((prev) => prev.filter((d) => d !== id))
-      }
-      const ordered = items.map((f) => ({ ...f, id: idMap.get(f.id) ?? f.id }))
-      const result = await publishFilters(
-        ordered.map((f) => ({
-          id: f.id,
-          ordreAffichage: f.ordreAffichage,
-          estActif: f.estActif,
-          typeFiltre: f.typeFiltre as FilterType,
-          operateursDisponibles: f.operateursDisponibles,
-        }))
-      )
-      if (!result.ok) {
-        setActionError(result.error)
-        return
-      }
-      setBaseline(JSON.stringify(ordered))
-      setLastSaved("__all__")
-      setTimeout(() => setLastSaved((current) => (current === "__all__" ? null : current)), 1500)
-    } catch {
-      setActionError("Échec de l'enregistrement de la configuration.")
-    } finally {
-      setPublishing(false)
-    }
   }
 
   return (
@@ -272,17 +248,12 @@ export function FiltersAdminForm({
       <div className="flex shrink-0 items-center justify-between gap-3">
         <p className="flex items-center gap-3 text-sm text-muted-foreground">
           {items.length} filtre{items.length > 1 ? "s" : ""}
-          {dirty && <span className="font-medium text-foreground">Modifications non enregistrées</span>}
-          {lastSaved === "__all__" && !dirty && <span className="text-primary">Enregistré ✓</span>}
+          {saving && <span className="text-foreground">Enregistrement...</span>}
         </p>
         <div className="flex shrink-0 items-center gap-2">
           <Button size="sm" variant="secondary" className="gap-2" onClick={() => setShowCreate(true)}>
             <Plus className="h-4 w-4" />
             Ajouter un filtre
-          </Button>
-          <Button size="sm" className="gap-2 rounded-lg" onClick={handlePublish} disabled={publishing || !dirty}>
-            <Save className="h-4 w-4" />
-            {publishing ? "Enregistrement..." : "Enregistrer"}
           </Button>
         </div>
       </div>
