@@ -71,10 +71,10 @@ services:
 
   # Wiki (guide utilisateur et documentation d'exploitation), servi par nginx. Pas de port publié : il n'est
   # accessible qu'aux autres conteneurs tant qu'aucune route n'est ajoutée dans le Caddyfile.
-  # WIKI_DIR : dossier du dépôt evagri-wiki sur le serveur (défaut : dossier voisin de app/).
+  # Source : dossier wiki/ du dépôt (à côté de app/). Un git pull suffit à mettre le wiki à jour.
   wiki:
     build:
-      context: ${WIKI_DIR:-../evagri-wiki}
+      context: ../wiki
     restart: unless-stopped
     expose:
       - "80"

@@ -2,8 +2,8 @@ import { test, expect, type Page } from "@playwright/test"
 import { resolve } from "node:path"
 import { fixtures } from "../e2e/fixtures"
 
-// Dossier de sortie : le wiki utilisateur (mkdocs), à côté du dépôt de l'application.
-const OUT = resolve(process.cwd(), "../evagri-wiki/docs/utilisateur/images")
+// Dossier de sortie : le guide utilisateur, dans wiki/ à la racine du dépôt.
+const OUT = resolve(process.cwd(), "../wiki/docs/utilisateur/images")
 
 async function shot(page: Page, nom: string) {
   await page.waitForLoadState("networkidle")
