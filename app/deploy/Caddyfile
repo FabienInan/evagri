@@ -2,7 +2,17 @@
 # Le domaine vient de la variable DOMAINE du compose (défaut whc.ca).
 {$DOMAINE:whc.ca} {
 	encode zstd gzip
-	reverse_proxy app:3000
+
+	# Wiki (service wiki) : /wiki/ est retiré avant d'atteindre nginx.
+	redir /wiki /wiki/ permanent
+	handle_path /wiki/* {
+		reverse_proxy wiki:80
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
+
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
 		X-Content-Type-Options "nosniff"

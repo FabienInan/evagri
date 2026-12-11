@@ -2,5 +2,14 @@
 # À remplacer par deploy/Caddyfile dès qu'un domaine pointe vers le serveur.
 :80 {
 	encode zstd gzip
-	reverse_proxy app:3000
+
+	# Wiki (service wiki) : /wiki/ est retiré avant d'atteindre nginx.
+	redir /wiki /wiki/ permanent
+	handle_path /wiki/* {
+		reverse_proxy wiki:80
+	}
+
+	handle {
+		reverse_proxy app:3000
+	}
 }

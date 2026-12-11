@@ -69,6 +69,16 @@ services:
       retries: 3
       start_period: 20s
 
+  # Wiki (guide utilisateur et documentation d'exploitation), servi par nginx. Pas de port publié : il n'est
+  # accessible qu'aux autres conteneurs tant qu'aucune route n'est ajoutée dans le Caddyfile.
+  # WIKI_DIR : dossier du dépôt evagri-wiki sur le serveur (défaut : dossier voisin de app/).
+  wiki:
+    build:
+      context: ${WIKI_DIR:-../evagri-wiki}
+    restart: unless-stopped
+    expose:
+      - "80"
+
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
