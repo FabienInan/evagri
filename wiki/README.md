@@ -1,82 +1,47 @@
-# Wiki Opérationnel Évagri - Équifax TP Pull
+# Wiki EVAGRI
 
-## ✅ Wiki COMPLET avec tous les détails
+Site MkDocs (Material) : guide utilisateur et documentation d'exploitation de l'application.
+Le wiki est compilé en mode strict et servi en statique par nginx, dans son propre conteneur Docker.
 
-Le guide opérationnel est **INTÉGRALEMENT** inclus dans le wiki.
+## Lancer le wiki
 
-### 📄 Guide Équifax TP Pull
-
-```
-docs/maintenance/equifax-tp-pull.md (26 KB, 1100+ lignes)
-```
-
-**TOUT** est dedans :
-- Étapes 1-10 : Configuration serveur (complète)
-- Étapes 11-13 : Automation et alerts (complète)
-- Renouvellements, passation, dépannage
-- Secrets et coffre
-- Aucun abrégé, aucun "voir ailleurs"
-
-### 📋 Autres sections
-
-- `maintenance/renouvellement-cles.md` : Calendrier et procédures
-- `maintenance/passation.md` : Checklist complète
-- `maintenance/depannage.md` : Dépannage courant
-- `app/` : API, déploiement, troubleshooting (à remplir)
-- `about.md` : Contacts et infos
-
----
-
-## 🚀 Installation
-
-### 1. Télécharge et décompresse
+Depuis ce dossier (`wiki/`) :
 
 ```bash
-unzip wiki-evagri-final.zip
-cd wiki-evagri-final
+docker compose up -d --build
 ```
 
-### 2. Remplace sur ton Mac
+Le wiki est alors accessible sur `http://<serveur>:8081/`.
+
+Pour changer le port, définir `WIKI_PORT` (par exemple `WIKI_PORT=8090 docker compose up -d --build`).
+
+Le wiki n'a pas besoin de la stack de l'application ni de ses secrets.
+
+## Mettre à jour
 
 ```bash
-rm -rf ~/Documents/evagri-wiki
-mv wiki-evagri-final ~/Documents/evagri-wiki
-cd ~/Documents/evagri-wiki
+git pull
+docker compose up -d --build
 ```
 
-### 3. Pousse vers serveur
+## Modifier le contenu
+
+Les pages sont dans `docs/`, la navigation est dans `mkdocs.yml`.
+Pour vérifier la compilation sans Docker :
 
 ```bash
-git add .
-git commit -m "Wiki: complet avec tous les détails"
-git push origin main
+pip install mkdocs-material==9.6.*
+mkdocs build --strict
 ```
 
-### 4. Rebuild sur serveur
-
-```bash
-ssh admin@23.27.253.137
-
-cd /srv/docs
-source venv/bin/activate
-mkdocs build --clean
-```
-
-### 5. Accès
-
-```
-http://23.27.253.137/wiki/
-```
-
----
-
-## 📋 Structure du wiki
+## Structure
 
 ```
 docs/
 ├── index.md (Accueil)
+├── utilisateur/        (guide utilisateur)
 ├── maintenance/
-│   ├── equifax-tp-pull.md (⭐ GUIDE COMPLET)
+│   ├── equifax-tp-pull.md
 │   ├── renouvellement-cles.md
 │   ├── passation.md
 │   └── depannage.md
@@ -86,15 +51,3 @@ docs/
 │   └── troubleshooting.md
 └── about.md (Contacts)
 ```
-
----
-
-## ✋ PAS D'ABRÉGÉS
-
-Le wiki **N'EST PAS** un raccourci du guide.
-
-**C'EST** le guide lui-même, intégralement.
-
----
-
-**Dernière mise à jour** : 15 novembre 2026

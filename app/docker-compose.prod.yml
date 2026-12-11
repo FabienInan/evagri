@@ -69,16 +69,6 @@ services:
       retries: 3
       start_period: 20s
 
-  # Wiki (guide utilisateur et documentation d'exploitation), servi par nginx.
-  # Port publié directement sur l'hôte : WIKI_PORT (défaut 8081) -> http://<serveur>:<WIKI_PORT>/
-  # Source : dossier wiki/ du dépôt (à côté de app/). Un git pull suffit à mettre le wiki à jour.
-  wiki:
-    build:
-      context: ../wiki
-    restart: unless-stopped
-    ports:
-      - "${WIKI_PORT:-8081}:80"
-
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped

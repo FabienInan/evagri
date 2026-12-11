@@ -1,5 +1,5 @@
 site_name: Wiki Évagri
-site_url: http://23.27.253.137/wiki/
+site_url: http://23.27.253.137:8081/
 theme:
   name: material
   palette:
