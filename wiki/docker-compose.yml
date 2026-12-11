@@ -1,0 +1,9 @@
+# Wiki EVAGRI seul, sans l'application ni ses secrets.
+# Usage (depuis le dossier wiki/) : docker compose up -d --build
+# Accès : http://<serveur>:${WIKI_PORT:-8081}/
+services:
+  wiki:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${WIKI_PORT:-8081}:80"
