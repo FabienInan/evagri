@@ -203,7 +203,11 @@ export function PanierView({
   // Colonnes affichées dans le tableau, dans leur ordre à l'écran : ce sont celles de l'export Excel.
   const [visibleKeys, setVisibleKeys] = useState<string[]>([])
   const handleVisibleColumns = useCallback(
-    (visible: DataTableColumn<SerializedTransaction>[]) => setVisibleKeys(visible.map((column) => column.key)),
+    (visible: DataTableColumn<SerializedTransaction>[]) => {
+      const keys = visible.map((column) => column.key)
+      // Même liste de colonnes : on garde l'état précédent, pour ne pas relancer un rendu en boucle.
+      setVisibleKeys((prev) => (prev.length === keys.length && prev.every((k, i) => k === keys[i]) ? prev : keys))
+    },
     []
   )
 
@@ -219,21 +223,28 @@ export function PanierView({
     [panierId, sortField, sortOrder]
   )
 
-  function handleView(row: SerializedTransaction) {
-    router.push(`/transactions/${row.id}${detailQuery}`)
-  }
+  // Stables (useCallback) : elles entrent dans les colonnes du tableau, qui ne doivent pas être recréées à chaque rendu.
+  const handleView = useCallback(
+    (row: SerializedTransaction) => {
+      router.push(`/transactions/${row.id}${detailQuery}`)
+    },
+    [router, detailQuery]
+  )
 
-  function handleRemove(row: SerializedTransaction) {
-    // Optimiste : on retire la ligne tout de suite, le serveur confirme ensuite.
-    setRows((prev) => prev.filter((r) => r.id !== row.id))
-    startTransition(async () => {
-      const res = await removeTransactionFromPanier(panierId, row.id)
-      // Échec côté serveur ({ ok: false }) : on réinsère la ligne pour ne pas mentir à l'utilisateur.
-      if (!res.ok) {
-        setRows((prev) => (prev.some((r) => r.id === row.id) ? prev : [...prev, row]))
-      }
-    })
-  }
+  const handleRemove = useCallback(
+    (row: SerializedTransaction) => {
+      // Optimiste : on retire la ligne tout de suite, le serveur confirme ensuite.
+      setRows((prev) => prev.filter((r) => r.id !== row.id))
+      startTransition(async () => {
+        const res = await removeTransactionFromPanier(panierId, row.id)
+        // Échec côté serveur ({ ok: false }) : on réinsère la ligne pour ne pas mentir à l'utilisateur.
+        if (!res.ok) {
+          setRows((prev) => (prev.some((r) => r.id === row.id) ? prev : [...prev, row]))
+        }
+      })
+    },
+    [panierId]
+  )
 
   // Indicateurs ajustés affichés dans la liste : mêmes calculs que l'export, à partir du dossier et du panier.
   const adjustedById = useMemo(
