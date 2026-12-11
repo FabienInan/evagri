@@ -1,4 +1,6 @@
 # Outil de gestion des transactions comparables agricoles — Cahier des charges
+
+> **Statut au 11 décembre 2026** : toutes les fonctionnalités du périmètre Phase 1 sont livrées, à l'exception de l'**import JLR** (§7.1, version RC), en attente des informations du prestataire. Quelques ajustements restent ouverts ; ils sont listés à la section 10.
 ---
 
 ## 1. Introduction et contexte stratégique
@@ -837,3 +839,36 @@ L’Administrateur peut désactiver un compte utilisateur. Sur demande, il peut 
 | **Version RC** | import JLR (incluant MRC, latitude et longitude) | fin novembre 2026 |
 
 Phase de test intense la semaine du 19 au 23 décembre (import la fds, test en condition reelle de Simon et correction eventuelle des bugs)
+
+---
+
+## 10. Statut d'avancement (au 11 décembre 2026)
+
+| Module | Statut | Remarque |
+|---|---|---|
+| 7.1 Import de l'acte (Excel, import automatique) | Livré | Import JLR (CSV hebdomadaire, MRC, latitude et longitude) : **à faire**, en attente du prestataire (version RC). |
+| 7.2 Migration de la base Excel | Livré avec ajustement | Documents d'acte PDF : migration en attente des fichiers et de la convention de nommage. |
+| 7.3 Configuration des champs | Livré | |
+| 7.4 Configuration des filtres | Livré | Liste classée A→Z par défaut, ordre manuel par bouton de bascule. Recherche et multi-sélection sur les listes. |
+| 7.5 Fiche transaction | Livré avec ajustements | Affichage des documents d'acte sur la fiche à confirmer (§7.5.8). |
+| 7.6 Recherche, tableau, carte | Livré avec ajustement | Recherche « contient » insensible à la casse ; tolérance aux fautes et aux accents à confirmer (§5.1). Tri du tableau mémorisé. |
+| 7.7 Dossiers et paniers | Livré | Tri du panier mémorisé par panier. Type de transaction obligatoire à la création d'un panier. |
+| 7.8.1 Indicateurs de base | Livré | |
+| 7.8.2 Indicateurs ajustés | Livré avec ajustement | Date d'évaluation (dossier) et taux de croissance (panier) sont stockés. Les entités « Analyse de Dossier » et « Indicateurs ajustés » ne sont pas en base : les indicateurs sont recalculés à l'affichage et à l'export (voir ajustement A1). |
+| 7.8.3 Contrôles | Livré | Règles bloquantes V-001 à V-007 et avertissement W-001 avec « forcer la sauvegarde ». |
+| 7.9 Export Excel | Livré | |
+| 7.10 Export carte PNG | Livré | Pin « Sujet ». |
+| 7.11 Administration | Livré | Champs, filtres, imports et utilisateurs. |
+| 7.12 Conformité et traçabilité | Livré avec ajustements | Journal d'audit sur les fiches et les statuts. Provenance des données importées (empreinte du fichier) et anonymisation à confirmer (ajustements A3 et A4). |
+
+### Ajustements ouverts
+
+- **A1 — Analyse de Dossier (§7.8.2, §6.13 et §6.14)** : créer les entités en base et y stocker les indicateurs ajustés par transaction. Aujourd'hui les paramètres sont stockés sur le dossier et le panier, et les valeurs de référence (taux boisé, taux cultivé, bâtiment, maison, terrain résidentiel) sont lues sur chaque transaction.
+- **A2 — Documents d'acte sur la fiche (§7.5.8)** : afficher les documents associés à la transaction dans la fiche. À confirmer.
+- **A3 — Provenance des données importées (§7.12.2)** : aucune empreinte du fichier source n'est enregistrée à l'import. À confirmer.
+- **A4 — Anonymisation (§7.12.5)** : à confirmer.
+- **A5 — Recherche textuelle (§5.1)** : tolérance aux fautes et aux accents. À confirmer.
+- **A6 — Type de données des champs importés (§6.5)** : le type reste modifiable dans l'administration. À confirmer.
+
+Les points « à confirmer » n'ont pas encore été vérifiés dans le code. Ils restent ouverts jusqu'à vérification.
+

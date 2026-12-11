@@ -1,5 +1,7 @@
 # Backlog — fin octobre 2026 (beta)
 
+> **Statut au 11 décembre 2026** : points 2, 5 et 7 résolus. Point 3 livré (W-001). Point 4 à compléter (voir ajustement A1 du cahier, section 10). Point 6 couvert. Point 8 à vérifier.
+
 Points identifiés lors de la revue du périmètre beta après implémentation de la
 réouverture des fiches analysées. Chaque point indique le constat vérifié dans le
 code, l'impact sur le cahier des charges et un critère d'acceptation.

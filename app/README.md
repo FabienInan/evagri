@@ -17,15 +17,13 @@ npm run dev
 
 After the first seed, copy the generated organisation id into `DEFAULT_ORGANISATION_ID` in `.env`.
 
-## Alpha scope
+## Périmètre
 
-- MVP Prisma schema with organisations, utilisateurs, transactions source/enrichies, filtres, typologies, dossiers, etc.
-- Import manuel de la base Excel EVAGRI historique (feuilles Terre, Bois).
-- Détection automatique des colonnes sources vs colonnes d'enrichissement.
-- Tableau dynamique des transactions avec tri, pagination et colonnes masquables.
-- Carte interactive OSM avec regroupement de pins.
-- Administration des filtres de recherche.
-- Historique des importations avec retry (non disponible pour les imports Excel manuels).
+Statut détaillé dans `../cahier_des_charges_detaille_evagri.md`, section 10.
+
+- Livré : import Excel EVAGRI et import automatique, tableau dynamique (tri, colonnes masquables, tri mémorisé), carte OSM avec pins, export Excel et export carte PNG, dossiers et paniers, fiches transaction, contrôles de validation, administration des champs, des filtres, des imports et des utilisateurs, journal d'audit.
+- À faire : import JLR (CSV hebdomadaire avec MRC, latitude et longitude), en attente du prestataire.
+- Ajustements ouverts : voir la section 10 du cahier des charges.
 
 ## Scripts
 
