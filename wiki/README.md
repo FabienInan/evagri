@@ -38,16 +38,12 @@ mkdocs build --strict
 
 ```
 docs/
-├── index.md (Accueil)
-├── utilisateur/        (guide utilisateur)
-├── maintenance/
-│   ├── equifax-tp-pull.md
-│   ├── renouvellement-cles.md
-│   ├── passation.md
-│   └── depannage.md
-├── app/
-│   ├── api.md
-│   ├── deployment.md
-│   └── troubleshooting.md
-└── about.md (Contacts)
+├── index.md                  Accueil : choix de la section selon le rôle
+├── utilisateur/              Guide de l'évaluateur et administration de l'application
+├── exploitation/             Intégration Équifax TP Pull
+│   ├── equifax-tp-pull.md        mise en place
+│   ├── renouvellement-cles.md    calendrier des clés PGP et SSH
+│   ├── depannage.md
+│   └── passation.md
+└── developpement/            Documentation technique de l'application
 ```

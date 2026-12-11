@@ -1,4 +1,4 @@
-site_name: Wiki Évagri
+site_name: Wiki EVAGRI
 site_url: http://23.27.253.137:8081/
 theme:
   name: material
@@ -14,24 +14,25 @@ theme:
 
 nav:
   - Accueil: index.md
-  - Guide utilisateur:
+  - Guide de l'évaluateur:
       - Vue d'ensemble: utilisateur/index.md
       - Connexion et navigation: utilisateur/connexion.md
       - Transactions: utilisateur/transactions.md
       - Fiche d'analyse: utilisateur/fiche.md
       - Dossiers et paniers: utilisateur/dossiers-paniers.md
       - Exports: utilisateur/exports.md
-      - Administration: utilisateur/administration.md
-  - Maintenance:
-      - Équifax TP Pull: maintenance/equifax-tp-pull.md
-      - Renouvellement clés: maintenance/renouvellement-cles.md
-      - Passation de poste: maintenance/passation.md
-      - Dépannage: maintenance/depannage.md
-  - Application:
-      - API: app/api.md
-      - Déploiement: app/deployment.md
-      - Troubleshooting: app/troubleshooting.md
-  - À propos: about.md
+  - Administration de l'application: utilisateur/administration.md
+  - Exploitation Équifax TP Pull:
+      - Vue d'ensemble: exploitation/index.md
+      - Mise en place: exploitation/equifax-tp-pull.md
+      - Renouvellement des clés: exploitation/renouvellement-cles.md
+      - Dépannage: exploitation/depannage.md
+      - Passation de poste: exploitation/passation.md
+  - Développement:
+      - Vue d'ensemble: developpement/index.md
+      - API: developpement/api.md
+      - Déploiement: developpement/deployment.md
+      - Dépannage technique: developpement/troubleshooting.md
 
 plugins:
   - search
