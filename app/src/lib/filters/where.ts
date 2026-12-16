@@ -3,6 +3,17 @@ import { booleanTextMatches } from "@/lib/normalization/parsing"
 import type { FilterInput, FilterOperator, FilterType } from "@/types/filter"
 import { OPERATEURS_NEGATIFS } from "./operators"
 import { MULTI_VALUE_SEPARATOR, splitFilterValues } from "@/lib/multi-value"
+import { formatNumeroLot } from "@/lib/lot-cadastral"
+
+/** Formes sous lesquelles un numéro de lot peut être stocké : chiffres seuls, puis groupés par trois. */
+export function variantesNumeroLot(value: string): string[] {
+  const formes = value
+    .split(/[,;|]/)
+    .map((lot) => lot.replace(/\D/g, ""))
+    .filter((digits) => digits !== "")
+    .flatMap((digits) => [digits, formatNumeroLot(digits)])
+  return Array.from(new Set(formes))
+}
 
 /** Une valeur stockée peut être une liste (« Cultures annuelles, Prairie ») : l'option choisie y figure si elle est
  *  la valeur entière, ou un élément de la liste, en début, au milieu ou en fin. */
@@ -70,7 +81,9 @@ function buildFieldWhereClause(
       break
     }
     case "NUMERO_LOT":
-      valeurClause = { ...valeurClause, valeurTexteMultiple: { has: value } }
+      // Plusieurs numéros possibles, séparés par des virgules ; chacun est cherché sous ses deux formes
+      // (« 6211995 » et « 6 211 995 ») car le stockage n'est pas uniforme.
+      valeurClause = { ...valeurClause, valeurTexteMultiple: { hasSome: variantesNumeroLot(value) } }
       break
     default:
       valeurClause = { ...valeurClause, valeurTexte: { contains: value, mode: "insensitive" } }

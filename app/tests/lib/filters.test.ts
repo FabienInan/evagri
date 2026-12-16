@@ -190,7 +190,7 @@ describe("buildWhereClause", () => {
       AND: [
         {
           valeurs: {
-            some: { champ: { codeMachine: "lots_cadastraux" }, valeurTexteMultiple: { has: "123" } },
+            some: { champ: { codeMachine: "lots_cadastraux" }, valeurTexteMultiple: { hasSome: ["123"] } },
           },
         },
       ],

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { buildWhereClause } from "@/lib/filters/where"
+import { buildWhereClause, variantesNumeroLot } from "@/lib/filters/where"
 import { joinFilterValues, splitFilterValues } from "@/lib/multi-value"
 
 const multi = (value: string) =>
@@ -28,5 +28,19 @@ describe("filtre multi-sélection", () => {
   it("plusieurs valeurs sont reliées par OR", () => {
     const where = multi(joinFilterValues(["Prairie", "Maïs"])) as { AND: { valeurs: { some: { OR: unknown[] } } }[] }
     expect(where.AND[0].valeurs.some.OR).toHaveLength(8)
+  })
+})
+
+describe("filtre numéro de lot", () => {
+  it("cherche chaque numéro sous sa forme brute et groupée", () => {
+    expect(variantesNumeroLot("6211995")).toEqual(["6211995", "6 211 995"])
+  })
+
+  it("accepte plusieurs numéros séparés par des virgules", () => {
+    expect(variantesNumeroLot("6211995, 123")).toEqual(["6211995", "6 211 995", "123"])
+  })
+
+  it("trouve un lot saisi avec des espaces", () => {
+    expect(variantesNumeroLot("6 211 995")).toEqual(["6211995", "6 211 995"])
   })
 })
