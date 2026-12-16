@@ -133,7 +133,7 @@ describe("dossier.repository", () => {
     expect(await countEligibleTransactions(orgId, [analyseeId, nonAnalysee.id])).toBe(1)
   })
 
-  it("supprime un panier et ses liens, sans supprimer les transactions, et refuse une autre organisation", async () => {
+  it("supprime logiquement un panier (liens conservés, transactions intactes), et refuse une autre organisation", async () => {
     const { deletePanier, addTransactionsToPanier } = await import("@/repositories/dossier.repository")
     const panier = await prisma.panier.create({ data: { organisationId: orgId, dossierId, nom: "À supprimer" } })
     await addTransactionsToPanier(orgId, panier.id, [analyseeId], JOURNAL)
@@ -143,8 +143,10 @@ describe("dossier.repository", () => {
     expect(await prisma.panier.findUnique({ where: { id: otherPanierId } })).not.toBeNull()
 
     expect(await deletePanier(orgId, panier.id, JOURNAL)).toBe(true)
-    expect(await prisma.panier.findUnique({ where: { id: panier.id } })).toBeNull()
-    expect(await prisma.panierTransaction.count({ where: { panierId: panier.id } })).toBe(0)
+    const supprime = await prisma.panier.findUnique({ where: { id: panier.id } })
+    expect(supprime?.actif).toBe(false)
+    expect(supprime?.dateSuppression).not.toBeNull()
+    expect(await prisma.panierTransaction.count({ where: { panierId: panier.id } })).toBe(1)
     expect(await prisma.transaction.findUnique({ where: { id: analyseeId } })).not.toBeNull()
   })
 

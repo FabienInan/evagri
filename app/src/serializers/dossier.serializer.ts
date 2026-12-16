@@ -30,7 +30,7 @@ export type SerializedPanier = {
 }
 
 type DossierWithCount = Prisma.DossierGetPayload<{
-  include: { _count: { select: { paniers: true } } }
+  include: { _count: { select: { paniers: { where: { actif: true } } } } }
 }>
 
 export function serializeDossier(dossier: DossierWithCount): SerializedDossier {

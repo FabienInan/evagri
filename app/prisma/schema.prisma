@@ -199,6 +199,8 @@ model Dossier {
   createurId     String?      @map("id_createur")
   createdAt      DateTime     @default(now()) @map("date_creation")
   actif          Boolean      @default(true)
+  /// Date de suppression logique (un panier supprimé avec son dossier porte la même date). Null si actif.
+  dateSuppression DateTime? @map("date_suppression")
   /**
    * Date d'évaluation du dossier, fixée à la création : sert au calcul des indicateurs ajustés à l'export.
    */
@@ -231,6 +233,9 @@ model Panier {
   tauxCroissance    Decimal?            @map("taux_croissance") @db.Decimal(5, 4)
   createurId        String?             @map("id_createur")
   createdAt         DateTime            @default(now()) @map("date_creation")
+  /// Suppression logique : un panier supprimé reste en base et peut être restauré.
+  actif Boolean @default(true)
+  dateSuppression DateTime? @map("date_suppression")
   dossier           Dossier             @relation(fields: [dossierId], references: [id])
   organisation      Organisation        @relation(fields: [organisationId], references: [id])
   typeTransaction   Typologie?          @relation(fields: [typeTransactionId], references: [id])

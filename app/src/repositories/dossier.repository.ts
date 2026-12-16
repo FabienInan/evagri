@@ -4,18 +4,21 @@ import { ecrireAvecJournal, type JournalBase } from "@/repositories/audit.reposi
 
 // Each write below records its journal entry in the same transaction: the change and its trace commit together.
 
+// Suppression logique : `actif = false` retire un dossier (et ses paniers) des listes sans rien effacer.
+// Seuls les paniers actifs sont comptés et listés ; les éléments supprimés passent par listElementsSupprimes.
+
 export async function listDossiers(organisationId: string) {
   return prisma.dossier.findMany({
     where: { organisationId, actif: true },
     orderBy: { createdAt: "desc" },
-    include: { _count: { select: { paniers: true } } },
+    include: { _count: { select: { paniers: { where: { actif: true } } } } },
   })
 }
 
 export async function findDossierById(organisationId: string, id: string) {
   return prisma.dossier.findFirst({
-    where: { id, organisationId },
-    include: { _count: { select: { paniers: true } } },
+    where: { id, organisationId, actif: true },
+    include: { _count: { select: { paniers: { where: { actif: true } } } } },
   })
 }
 
@@ -54,7 +57,7 @@ export async function createDossier(
 
 export async function listPaniersByDossier(organisationId: string, dossierId: string) {
   return prisma.panier.findMany({
-    where: { organisationId, dossierId },
+    where: { organisationId, dossierId, actif: true },
     orderBy: { createdAt: "asc" },
     include: {
       _count: { select: { transactions: true } },
@@ -116,7 +119,7 @@ export async function createPanier(
 
 export async function findPanierById(organisationId: string, id: string) {
   return prisma.panier.findFirst({
-    where: { id, organisationId },
+    where: { id, organisationId, actif: true },
     include: {
       _count: { select: { transactions: true } },
       dossier: true,
@@ -232,8 +235,9 @@ export async function countEligibleTransactions(
 }
 
 /**
- * Supprime le panier et ses liens vers les transactions. Les transactions elles-mêmes restent intactes :
- * seul le regroupement disparaît. Retourne false si le panier n'appartient pas à l'organisation (rien n'est journalisé).
+ * Supprime logiquement le panier : il disparaît des listes, mais ses liens vers les transactions sont conservés
+ * pour la restauration. Les transactions ne sont pas touchées. Retourne false si le panier n'est pas actif
+ * dans l'organisation (rien n'est journalisé).
  */
 export async function deletePanier(
   organisationId: string,
@@ -241,10 +245,121 @@ export async function deletePanier(
   journal: JournalBase
 ): Promise<boolean> {
   return ecrireAvecJournal(organisationId, async (tx) => {
-    const panier = await tx.panier.findFirst({ where: { id: panierId, organisationId }, select: { id: true } })
+    const panier = await tx.panier.findFirst({
+      where: { id: panierId, organisationId, actif: true },
+      select: { id: true },
+    })
     if (!panier) return { resultat: false }
-    await tx.panierTransaction.deleteMany({ where: { panierId } })
-    await tx.panier.delete({ where: { id: panierId } })
+    await tx.panier.updateMany({
+      where: { id: panierId, organisationId },
+      data: { actif: false, dateSuppression: new Date() },
+    })
     return { resultat: true, journal: { ...journal, enregistrementId: panierId } }
   })
+}
+
+/**
+ * Supprime logiquement le dossier et ses paniers actifs, avec une même date de suppression. Les paniers déjà
+ * supprimés gardent leur propre date : ils ne reviendront pas à la restauration du dossier.
+ */
+export async function supprimerDossier(
+  organisationId: string,
+  dossierId: string,
+  journal: JournalBase
+): Promise<boolean> {
+  return ecrireAvecJournal(organisationId, async (tx) => {
+    const dossier = await tx.dossier.findFirst({
+      where: { id: dossierId, organisationId, actif: true },
+      select: { id: true },
+    })
+    if (!dossier) return { resultat: false }
+    const dateSuppression = new Date()
+    const paniers = await tx.panier.updateMany({
+      where: { dossierId, organisationId, actif: true },
+      data: { actif: false, dateSuppression },
+    })
+    await tx.dossier.updateMany({
+      where: { id: dossierId, organisationId },
+      data: { actif: false, dateSuppression },
+    })
+    return {
+      resultat: true,
+      journal: { ...journal, enregistrementId: dossierId, diff: { paniersSupprimes: paniers.count } },
+    }
+  })
+}
+
+/**
+ * Restaure un dossier supprimé et les paniers supprimés avec lui (même date de suppression). Un panier supprimé
+ * séparément reste supprimé. Retourne false si le dossier n'est pas supprimé dans l'organisation.
+ */
+export async function restaurerDossier(
+  organisationId: string,
+  dossierId: string,
+  journal: JournalBase
+): Promise<boolean> {
+  return ecrireAvecJournal(organisationId, async (tx) => {
+    const dossier = await tx.dossier.findFirst({
+      where: { id: dossierId, organisationId, actif: false },
+      select: { dateSuppression: true },
+    })
+    if (!dossier) return { resultat: false }
+    await tx.dossier.updateMany({
+      where: { id: dossierId, organisationId },
+      data: { actif: true, dateSuppression: null },
+    })
+    let paniersRestaures = 0
+    if (dossier.dateSuppression) {
+      const paniers = await tx.panier.updateMany({
+        where: { dossierId, organisationId, actif: false, dateSuppression: dossier.dateSuppression },
+        data: { actif: true, dateSuppression: null },
+      })
+      paniersRestaures = paniers.count
+    }
+    return {
+      resultat: true,
+      journal: { ...journal, enregistrementId: dossierId, diff: { paniersRestaures } },
+    }
+  })
+}
+
+export type RestaurationPanier = "ok" | "introuvable" | "dossier-supprime"
+
+/** Restaure un panier supprimé séparément. Refusé tant que son dossier est supprimé : il faut restaurer le dossier. */
+export async function restaurerPanier(
+  organisationId: string,
+  panierId: string,
+  journal: JournalBase
+): Promise<RestaurationPanier> {
+  return ecrireAvecJournal(organisationId, async (tx) => {
+    const panier = await tx.panier.findFirst({
+      where: { id: panierId, organisationId, actif: false },
+      select: { dossier: { select: { actif: true } } },
+    })
+    if (!panier) return { resultat: "introuvable" as RestaurationPanier }
+    if (!panier.dossier.actif) return { resultat: "dossier-supprime" as RestaurationPanier }
+    await tx.panier.updateMany({
+      where: { id: panierId, organisationId },
+      data: { actif: true, dateSuppression: null },
+    })
+    return { resultat: "ok" as RestaurationPanier, journal: { ...journal, enregistrementId: panierId } }
+  })
+}
+
+/** Dossiers et paniers supprimés, pour la vue de restauration. Un panier dont le dossier est supprimé n'apparaît
+ *  pas à part : il revient avec son dossier. */
+export async function listElementsSupprimes(organisationId: string) {
+  const [dossiers, paniers] = await Promise.all([
+    prisma.dossier.findMany({
+      where: { organisationId, actif: false },
+      orderBy: { dateSuppression: "desc" },
+      include: { _count: { select: { paniers: { where: { actif: false } } } } },
+    }),
+    prisma.panier.findMany({
+      where: { organisationId, actif: false, dossier: { actif: true } },
+      orderBy: { dateSuppression: "desc" },
+      include: { dossier: true, _count: { select: { transactions: true } } },
+    }),
+  ])
+  return { dossiers, paniers }
 }

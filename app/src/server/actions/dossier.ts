@@ -11,6 +11,9 @@ import {
   createPanier as repoCreatePanier,
   updatePanierTauxCroissance as repoUpdatePanierTaux,
   deletePanier as repoDeletePanier,
+  restaurerDossier as repoRestaurerDossier,
+  restaurerPanier as repoRestaurerPanier,
+  supprimerDossier as repoSupprimerDossier,
   findDossierById,
   findDossierByNumero,
   findPanierById,
@@ -219,7 +222,7 @@ export async function updatePanierTauxCroissance(input: {
   return { ok: true }
 }
 
-/** Supprime un panier sans toucher aux transactions qu'il regroupait. Renvoie le dossier pour la redirection. */
+/** Supprime un panier (suppression logique, restaurable) sans toucher aux transactions qu'il regroupait. Renvoie le dossier pour la redirection. */
 export async function deletePanier(
   panierId: string
 ): Promise<{ ok: true; dossierId: string } | { ok: false; error: string }> {
@@ -334,4 +337,80 @@ export async function listTransactionsForPanier(panierId: string): Promise<Seria
   const panier = await findPanierById(organisationId, panierId)
   if (!panier) return []
   return (await listTransactionsOfPanier(organisationId, panierId)).map(serializeTransaction)
+}
+
+/** Supprime un dossier et ses paniers (suppression logique, restaurable). Renvoie vers la liste des dossiers. */
+export async function supprimerDossier(
+  dossierId: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const acces = await verifierZone("evaluation")
+  if (!acces.ok) return acces
+  const utilisateur = acces.utilisateur
+  const organisationId = utilisateur.organisationId
+  const dossier = await findDossierById(organisationId, dossierId)
+  if (!dossier) return { ok: false, error: "Dossier introuvable." }
+  try {
+    const supprime = await repoSupprimerDossier(organisationId, dossierId, {
+      utilisateurId: utilisateur.id,
+      tableCible: "dossier",
+      action: "DELETE",
+    })
+    if (!supprime) return { ok: false, error: "Dossier introuvable." }
+  } catch (error) {
+    console.error("supprimerDossier: échec de suppression", error)
+    return { ok: false, error: "Impossible de supprimer le dossier. Réessayez." }
+  }
+  revalidatePath("/dossiers")
+  revalidatePath(`/dossiers/${dossierId}`)
+  return { ok: true }
+}
+
+/** Restaure un dossier supprimé, avec les paniers supprimés en même temps que lui. */
+export async function restaurerDossier(
+  dossierId: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const acces = await verifierZone("evaluation")
+  if (!acces.ok) return acces
+  const utilisateur = acces.utilisateur
+  try {
+    const restaure = await repoRestaurerDossier(utilisateur.organisationId, dossierId, {
+      utilisateurId: utilisateur.id,
+      tableCible: "dossier",
+      action: "RESTORE",
+    })
+    if (!restaure) return { ok: false, error: "Dossier introuvable ou non supprimé." }
+  } catch (error) {
+    console.error("restaurerDossier: échec de restauration", error)
+    return { ok: false, error: "Impossible de restaurer le dossier. Réessayez." }
+  }
+  revalidatePath("/dossiers")
+  revalidatePath("/dossiers/supprimes")
+  revalidatePath(`/dossiers/${dossierId}`)
+  return { ok: true }
+}
+
+/** Restaure un panier supprimé séparément. Refusé si son dossier est supprimé : il faut d'abord restaurer le dossier. */
+export async function restaurerPanier(
+  panierId: string
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const acces = await verifierZone("evaluation")
+  if (!acces.ok) return acces
+  const utilisateur = acces.utilisateur
+  try {
+    const resultat = await repoRestaurerPanier(utilisateur.organisationId, panierId, {
+      utilisateurId: utilisateur.id,
+      tableCible: "panier",
+      action: "RESTORE",
+    })
+    if (resultat === "introuvable") return { ok: false, error: "Panier introuvable ou non supprimé." }
+    if (resultat === "dossier-supprime") {
+      return { ok: false, error: "Le dossier de ce panier est supprimé : restaurez d'abord le dossier." }
+    }
+    revalidatePath("/dossiers/supprimes")
+    revalidatePath("/dossiers")
+    return { ok: true }
+  } catch (error) {
+    console.error("restaurerPanier: échec de restauration", error)
+    return { ok: false, error: "Impossible de restaurer le panier. Réessayez." }
+  }
 }
