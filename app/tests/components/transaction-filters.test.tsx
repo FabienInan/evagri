@@ -78,7 +78,7 @@ describe("TransactionFilters multi-sélection", () => {
     expect(findMultiSelectTrigger()).toBeFalsy()
   })
 
-  it("joint les valeurs sélectionnées par des virgules à la recherche", async () => {
+  it("joint les valeurs sélectionnées par « | » à la recherche", async () => {
     const onSearch = vi.fn()
     render(
       <TransactionFilters
@@ -97,7 +97,7 @@ describe("TransactionFilters multi-sélection", () => {
     expect(onSearch).toHaveBeenCalledTimes(1)
     const filters = onSearch.mock.calls[0][0]
     const f = filters.find((x: { id: string }) => x.id === "f1")
-    expect(f.value).toBe("Argile,Limon")
+    expect(f.value).toBe("Argile|Limon")
     expect(f.operator).toBe("in")
   })
 })

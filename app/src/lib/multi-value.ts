@@ -24,3 +24,18 @@ export function joinMultiValue(values: readonly string[]): string | null {
   const unique = Array.from(new Set(cleaned))
   return unique.length > 0 ? unique.join(MULTI_VALUE_SEPARATOR) : null
 }
+
+/** Séparateur des valeurs d'un filtre multi-sélection. Une option peut contenir une virgule (« Cultures annuelles, Prairie »),
+ *  donc la virgule ne peut pas servir de séparateur de filtre. */
+export const FILTER_VALUE_SEPARATOR = "|"
+
+export function joinFilterValues(values: readonly string[]): string {
+  return values.map((value) => value.trim()).filter((value) => value !== "").join(FILTER_VALUE_SEPARATOR)
+}
+
+export function splitFilterValues(value: string): string[] {
+  return value
+    .split(FILTER_VALUE_SEPARATOR)
+    .map((part) => part.trim())
+    .filter((part) => part !== "")
+}

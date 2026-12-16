@@ -16,7 +16,7 @@ import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Switch } from "@/components/ui/switch"
 import type { FilterConfig, FilterInput, FilterOperator, FilterType } from "@/types/filter"
 import { OPERATOR_LABELS, operateursProposes } from "@/lib/filters/operators"
-import { parseMultiValue } from "@/lib/multi-value"
+import { joinFilterValues, parseMultiValue, splitFilterValues } from "@/lib/multi-value"
 import { cn } from "@/lib/utils"
 import { NOMS_MRC_QUEBEC } from "@/lib/referentiel/mrc-quebec"
 import { DateFilterInput } from "@/components/date-filter-input"
@@ -47,6 +47,7 @@ function filterDisplayValue(f: FilterInput, config?: FilterConfig): string {
   if (f.id === "zone-geo") return "polygone"
   if (f.id === "revente") return "lots vendus 2 fois"
   if (f.typeFiltre === "BOOLEEN") return f.value === "true" ? "Oui" : "Non"
+  if (f.typeFiltre === "MULTI_SELECT") return splitFilterValues(f.value).join(", ")
   if (config?.codeMachine && VIRTUAL_FILTER_OPTIONS[config.codeMachine]) {
     const option = VIRTUAL_FILTER_OPTIONS[config.codeMachine].find((o) => o.value === f.value)
     return option?.label ?? f.value
@@ -287,7 +288,7 @@ export function TransactionFilters({
                           const value =
                             nextOperator === "in"
                               ? previous.value
-                              : previous.value.split(",")[0] ?? ""
+                              : splitFilterValues(previous.value)[0] ?? ""
                           return { ...prev, [f.id]: { operator: nextOperator, value } }
                         })
                       }}
@@ -318,11 +319,11 @@ export function TransactionFilters({
                         className="h-9 min-w-0 flex-1"
                         searchable
                         options={rawOptions.map((option) => option.label)}
-                        selected={parseMultiValue(values[f.id]?.value)}
+                        selected={splitFilterValues(values[f.id]?.value ?? "")}
                         onChange={(selected) =>
                           setValues((prev) => ({
                             ...prev,
-                            [f.id]: { ...(prev[f.id] || { operator: currentOperator }), value: selected.join(",") },
+                            [f.id]: { ...(prev[f.id] || { operator: currentOperator }), value: joinFilterValues(selected) },
                           }))
                         }
                       />

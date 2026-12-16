@@ -2,6 +2,20 @@ import { Prisma } from "@prisma/client"
 import { booleanTextMatches } from "@/lib/normalization/parsing"
 import type { FilterInput, FilterOperator, FilterType } from "@/types/filter"
 import { OPERATEURS_NEGATIFS } from "./operators"
+import { MULTI_VALUE_SEPARATOR, splitFilterValues } from "@/lib/multi-value"
+
+/** Une valeur stockée peut être une liste (« Cultures annuelles, Prairie ») : l'option choisie y figure si elle est
+ *  la valeur entière, ou un élément de la liste, en début, au milieu ou en fin. */
+function correspondanceElement(option: string): Prisma.ValeurChampWhereInput[] {
+  const mode = "insensitive" as const
+  const sep = MULTI_VALUE_SEPARATOR
+  return [
+    { valeurTexte: { equals: option, mode } },
+    { valeurTexte: { startsWith: `${option}${sep}`, mode } },
+    { valeurTexte: { endsWith: `${sep}${option}`, mode } },
+    { valeurTexte: { contains: `${sep}${option}${sep}`, mode } },
+  ]
+}
 
 function buildFieldWhereClause(
   field: string,
@@ -36,8 +50,10 @@ function buildFieldWhereClause(
       else valeurClause = { ...valeurClause, valeurDate: { equals: new Date(value) } }
       break
     case "LISTE":
+      valeurClause = { ...valeurClause, valeurTexte: { in: splitFilterValues(value), mode: "insensitive" } }
+      break
     case "MULTI_SELECT":
-      valeurClause = { ...valeurClause, valeurTexte: { in: value.split(","), mode: "insensitive" } }
+      valeurClause = { ...valeurClause, OR: splitFilterValues(value).flatMap(correspondanceElement) }
       break
     case "BOOLEEN": {
       // Le champ ciblé peut être un vrai BOOLEAN (valeur_booleen) ou un champ TEXTE dont la réponse est
