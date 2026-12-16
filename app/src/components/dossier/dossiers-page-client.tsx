@@ -19,10 +19,17 @@ export function DossiersPageClient({ dossiers }: { dossiers: SerializedDossier[]
         <h2 className="text-sm font-semibold text-foreground">
           {dossiers.length} dossier{dossiers.length > 1 ? "s" : ""}
         </h2>
-        <Button size="sm" className="gap-2" onClick={() => setShowForm(true)}>
-          <FolderPlus className="h-4 w-4" />
-          Nouveau dossier
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link href="/dossiers/supprimes">
+            <Button variant="secondary" size="sm">
+              Éléments supprimés
+            </Button>
+          </Link>
+          <Button size="sm" className="gap-2" onClick={() => setShowForm(true)}>
+            <FolderPlus className="h-4 w-4" />
+            Nouveau dossier
+          </Button>
+        </div>
       </div>
 
       {dossiers.length === 0 ? (

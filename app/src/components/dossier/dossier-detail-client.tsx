@@ -15,6 +15,7 @@ import { PanierFormDialog } from "@/components/dossier/panier-form-dialog"
 import { formatDateIsoFr } from "@/lib/format"
 import { notifyPaniersChanged } from "@/components/current-panier-context"
 import { CurrentPanierSync } from "@/components/dossier/current-panier-sync"
+import { DossierDeleteButton } from "@/components/dossier/dossier-delete-button"
 import type { TypologieOption } from "@/types/typologie"
 import type { SerializedDossier, SerializedPanier } from "@/serializers/dossier.serializer"
 
@@ -54,10 +55,13 @@ export function DossierDetailClient({
             </>
           )}
         </p>
-        <Button size="sm" className="gap-2" onClick={() => setShowForm(true)}>
-          <Plus className="h-4 w-4" />
-          Nouveau panier
-        </Button>
+        <div className="flex items-center gap-2">
+          <DossierDeleteButton dossierId={dossier.id} numero={dossier.numeroDossier} />
+          <Button size="sm" className="gap-2" onClick={() => setShowForm(true)}>
+            <Plus className="h-4 w-4" />
+            Nouveau panier
+          </Button>
+        </div>
       </div>
 
       <p className="text-xs text-muted-foreground">

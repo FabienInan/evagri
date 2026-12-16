@@ -8,7 +8,7 @@ import { Modal } from "@/components/modal"
 import { deletePanier } from "@/server/actions/dossier"
 import { notifyPaniersChanged, useCurrentPanier } from "@/components/current-panier-context"
 
-/** Supprime le panier après confirmation, puis renvoie vers le dossier. Les transactions sont conservées. */
+/** Supprime le panier (restaurable) après confirmation, puis renvoie vers le dossier. Les transactions sont conservées. */
 export function PanierDeleteButton({ panierId, nom }: { panierId: string; nom: string }) {
   const router = useRouter()
   const { forgetPanier } = useCurrentPanier()
@@ -48,8 +48,8 @@ export function PanierDeleteButton({ panierId, nom }: { panierId: string; nom: s
       {confirmOpen && (
         <Modal title="Supprimer le panier ?" onClose={() => !deleting && setConfirmOpen(false)}>
           <p className="text-sm text-muted-foreground">
-            Le panier « {nom} » sera supprimé. Ses transactions ne sont pas supprimées : elles restent
-            disponibles dans la liste des transactions.
+            Le panier « {nom} » sera retiré de la liste. Ses transactions ne sont pas supprimées. Vous pourrez le
+            restaurer depuis « Éléments supprimés ».
           </p>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <div className="flex justify-end gap-2 pt-1">
