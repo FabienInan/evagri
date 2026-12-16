@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation"
 import { useCurrentPanier } from "@/components/current-panier-context"
 import { getPanierTransactionIds, removeTransactionFromPanier } from "@/server/actions/dossier"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight, ListChecks } from "lucide-react"
+import { ChevronLeft, ChevronRight, ShoppingBasket } from "lucide-react"
 import { FicheActions, FicheHeader } from "@/components/fiche/fiche-header"
 import { SectionCard } from "@/components/fiche/section-card"
 import { FieldControl } from "@/components/fiche/field-control"
@@ -277,7 +277,7 @@ export function FicheTransactionClient({
               className={buttonVariants({ variant: "secondary", size: "sm" }) + " gap-2"}
               title="Retour à la liste des transactions du panier"
             >
-              <ListChecks className="h-4 w-4" />
+              <ShoppingBasket className="h-4 w-4" />
               Retour au panier
             </Link>
           )}
