@@ -32,7 +32,7 @@ export const IMPORTED_FIELDS: ImportedField[] = [
     entetesImport: { JLR: [], EXISTANT_EVAGRI: ["Lots"] },
     display: { sortable: false, defaultVisible: false, minWidth: 140, priority: 1 } },
   { code: "prix_vente", label: "Prix à l'acte", typeDonnees: "DECIMAL", typeFiltreRecommande: "PLAGE_NUMERIQUE", numeric: true,
-    entetesImport: { JLR: [], EXISTANT_EVAGRI: ["Prix de vente", "Prix de vente ($)", "Prixdevente($)"] },
+    entetesImport: { JLR: [], EXISTANT_EVAGRI: ["Prix de vente", "Prix de vente ($)", "Prix de vente($)", "Prixdevente($)"] },
     display: { sortable: true, defaultVisible: true, minWidth: 140, priority: 7 } },
   { code: "mrc", label: "MRC", typeDonnees: "TEXTE", typeFiltreRecommande: "LISTE", numeric: false,
     entetesImport: { JLR: ["MRC"], EXISTANT_EVAGRI: ["MRC"] },

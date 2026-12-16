@@ -26,7 +26,8 @@ describe("champs créés par l'import Excel", () => {
 
     expect(created?.nature).toBe("SAISISSABLE")
     expect(created?.estLectureSeule).toBe(false)
-    expect(created?.estObligatoire).toBe(true)
+    // Une cellule vide dans l'Excel ne bloque pas la finalisation : le champ n'est pas obligatoire.
+    expect(created?.estObligatoire).toBe(false)
   })
 
   it("crée les champs de repli sans lecture seule (§6.5)", async () => {
@@ -40,6 +41,6 @@ describe("champs créés par l'import Excel", () => {
     const row = await prisma.champ.findUnique({ where: { id: created.id } })
 
     expect(row?.estLectureSeule).toBe(false)
-    expect(row?.estObligatoire).toBe(true)
+    expect(row?.estObligatoire).toBe(false)
   })
 })

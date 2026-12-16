@@ -69,8 +69,9 @@ export async function ensureEnrichmentChamps(
         // §6.5 : un champ saisissable est modifiable par défaut. La colonne SQL vaut `true` pour couvrir
         // les champs IMPORTE, donc l'import doit l'écrire explicitement plutôt que subir ce défaut.
         estLectureSeule: false,
-        // Les colonnes importées sont des champs à enrichir : elles sont exigées par défaut.
-        estObligatoire: true,
+        // Une colonne importée non reconnue est un champ à enrichir, pas une obligation : une cellule vide
+        // ne doit pas bloquer la finalisation. L'admin rend obligatoire ce qui doit l'être.
+        estObligatoire: false,
         unite: named.unite,
         applicableATypes: [],
         ...(def?.optionsListe ? { optionsListe: def.optionsListe } : {}),
@@ -150,7 +151,7 @@ export async function ensureChampByCodeMachine(
       nature: "SAISISSABLE",
       // Même règle que ci-dessus : le défaut SQL (true) ne vaut que pour les champs IMPORTE.
       estLectureSeule: false,
-      estObligatoire: true,
+      estObligatoire: false,
       unite,
       applicableATypes: [],
     },
