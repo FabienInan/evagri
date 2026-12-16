@@ -6,7 +6,8 @@ import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
 import { useCurrentPanier } from "@/components/current-panier-context"
 import { getPanierTransactionIds, removeTransactionFromPanier } from "@/server/actions/dossier"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import Link from "next/link"
+import { ChevronLeft, ChevronRight, ListChecks } from "lucide-react"
 import { FicheActions, FicheHeader } from "@/components/fiche/fiche-header"
 import { SectionCard } from "@/components/fiche/section-card"
 import { FieldControl } from "@/components/fiche/field-control"
@@ -15,7 +16,7 @@ import { IndicateursPanel } from "@/components/fiche/indicateurs-panel"
 import { DocumentsPanel } from "@/components/fiche/documents-panel"
 import { AddToPanierDialog } from "@/components/dossier/add-to-panier-dialog"
 import { Modal } from "@/components/modal"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { saveFiche, setFicheStatut, type FicheFieldError } from "@/server/actions/fiche"
 import {
   TYPE_TRANSACTION_CODE,
@@ -34,12 +35,15 @@ export function FicheTransactionClient({
   fiche,
   navigation,
   detailQuery,
+  retourPanierHref = null,
 }: {
   fiche: SerializedFiche
   /** Voisins dans la liste affichée ; null quand la fiche est ouverte hors de cette liste. */
   navigation: TransactionNavigation | null
   /** Query string à conserver pour rester dans la même liste et le même tri. */
   detailQuery: string
+  /** Liste du panier d'où la fiche a été ouverte : lien de retour vers cette liste. Null hors panier. */
+  retourPanierHref?: string | null
 }) {
   const router = useRouter()
   const mode = fiche.mode
@@ -267,6 +271,16 @@ export function FicheTransactionClient({
         </div>
 
         <div className="flex flex-wrap items-center justify-center gap-2">
+          {retourPanierHref && (
+            <Link
+              href={retourPanierHref}
+              className={buttonVariants({ variant: "secondary", size: "sm" }) + " gap-2"}
+              title="Retour à la liste des transactions du panier"
+            >
+              <ListChecks className="h-4 w-4" />
+              Retour au panier
+            </Link>
+          )}
           <FicheActions
             mode={mode}
             saving={saving}

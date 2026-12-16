@@ -82,6 +82,7 @@ export default async function FicheTransactionPage({
       fiche={fiche}
       navigation={navigation}
       detailQuery={detailQuery}
+      retourPanierHref={panierId ? `/paniers/${panierId}` : null}
     />
   )
 }
