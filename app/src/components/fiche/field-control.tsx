@@ -13,7 +13,7 @@ import {
 import { parseFrenchNumber } from "@/lib/normalization/parsing"
 import { joinMultiValue, parseMultiValue } from "@/lib/multi-value"
 import { MultiSelect } from "@/components/ui/multi-select"
-import type { FicheValeur } from "@/lib/fiche"
+import { valeurVersChampDate, type FicheValeur } from "@/lib/fiche"
 import type { ChampEnrichissableConfig } from "@/types/champ"
 
 function toInputValue(valeur: FicheValeur): string {
@@ -104,7 +104,7 @@ export function FieldControl({
       <Input
         type="date"
         className="h-10"
-        value={toInputValue(valeur)}
+        value={valeurVersChampDate(valeur)}
         disabled={readOnly}
         aria-invalid={error ? true : undefined}
         aria-describedby={errorId}

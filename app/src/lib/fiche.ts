@@ -109,6 +109,16 @@ export function buildFicheViewModel(input: {
   return { mainSections, indicateurs }
 }
 
+/** Valeur d'un champ date pour un <input type="date"> : il n'accepte que AAAA-MM-JJ. Une date stockée en ISO
+ *  complet (« 2025-06-19T00:00:00.000Z ») s'afficherait vide. Les dates sont stockées à minuit UTC : on garde le jour UTC. */
+export function valeurVersChampDate(valeur: FicheValeur): string {
+  if (valeur === null || valeur === undefined || valeur === "") return ""
+  const texte = String(valeur)
+  if (/^\d{4}-\d{2}-\d{2}/.test(texte)) return texte.slice(0, 10)
+  const d = new Date(texte)
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10)
+}
+
 export function formatFicheValue(typeDonnees: TypeDonneesChamp, valeur: FicheValeur): string {
   return formatCellValue(valeur, typeDonnees)
 }
