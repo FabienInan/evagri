@@ -9,14 +9,15 @@ describe("matrice des rôles", () => {
     for (const zone of ZONES) expect(peutAcceder("ADMIN", zone)).toBe(true)
   })
 
-  it("l'évaluateur n'accède qu'à l'évaluation (transactions, dossiers, paniers, fiches)", () => {
-    expect(ZONES_PAR_ROLE.EVALUATEUR).toEqual(["evaluation"])
+  it("l'évaluateur accède à l'évaluation et aux imports manuels, mais pas à la configuration", () => {
+    expect(ZONES_PAR_ROLE.EVALUATEUR).toEqual(["evaluation", "import"])
+    expect(peutAcceder("EVALUATEUR", "import")).toBe(true)
     expect(peutAcceder("EVALUATEUR", "configuration")).toBe(false)
     expect(peutAcceder("EVALUATEUR", "administration")).toBe(false)
   })
 
   it("le développeur accède à la configuration (import, champs, filtres) mais pas aux transactions", () => {
-    expect(ZONES_PAR_ROLE.DEVELOPPEUR).toEqual(["configuration"])
+    expect(ZONES_PAR_ROLE.DEVELOPPEUR).toEqual(["import", "configuration"])
     expect(peutAcceder("DEVELOPPEUR", "evaluation")).toBe(false)
     expect(peutAcceder("DEVELOPPEUR", "administration")).toBe(false)
   })

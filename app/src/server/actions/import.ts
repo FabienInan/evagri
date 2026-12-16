@@ -17,7 +17,7 @@ export type ImportExcelResult =
 /** Server actions return errors instead of throwing them: in production Next.js masks the message of a
  *  thrown action error, so a validation message would reach the user as a generic error. */
 export async function importExcel(formData: FormData): Promise<ImportExcelResult> {
-  const acces = await verifierZone("configuration")
+  const acces = await verifierZone("import")
   if (!acces.ok) return acces
   const utilisateur = acces.utilisateur
   const file = formData.get("file")
@@ -55,7 +55,7 @@ export async function importExcel(formData: FormData): Promise<ImportExcelResult
 }
 
 export async function listImports() {
-  const utilisateur = await utilisateurPourZone("configuration")
+  const utilisateur = await utilisateurPourZone("import")
   if (!utilisateur) return []
   return listImportRecords(utilisateur.organisationId)
 }
@@ -63,7 +63,7 @@ export async function listImports() {
 export type RetryImportResult = { ok: true; message: string } | { ok: false; error: string }
 
 export async function retryImport(importationId: string): Promise<RetryImportResult> {
-  const acces = await verifierZone("configuration")
+  const acces = await verifierZone("import")
   if (!acces.ok) return acces
   const utilisateur = acces.utilisateur
   const organisationId = utilisateur.organisationId

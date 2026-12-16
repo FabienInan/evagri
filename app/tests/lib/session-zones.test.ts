@@ -95,9 +95,9 @@ describe("gardes de zone", () => {
 
   it("la navigation n'affiche que les zones du rôle", async () => {
     connecte("DEVELOPPEUR")
-    expect(await zonesDeLUtilisateur()).toEqual(["configuration"])
+    expect(await zonesDeLUtilisateur()).toEqual(["import", "configuration"])
     connecte("EVALUATEUR")
-    expect(await zonesDeLUtilisateur()).toEqual(["evaluation"])
+    expect(await zonesDeLUtilisateur()).toEqual(["evaluation", "import"])
     authMock.mockResolvedValue(null)
     expect(await zonesDeLUtilisateur()).toEqual([])
   })

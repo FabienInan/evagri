@@ -23,7 +23,7 @@ import { Button } from "@/components/ui/button"
 const NAV_ITEMS: readonly { href: string; label: string; icon: LucideIcon; zone: Zone }[] = [
   { href: "/transactions", label: "Liste des transactions", icon: LayoutList, zone: "evaluation" },
   { href: "/dossiers", label: "Dossiers", icon: FolderOpen, zone: "evaluation" },
-  { href: "/admin/import", label: "Gestion des imports", icon: Upload, zone: "configuration" },
+  { href: "/admin/import", label: "Gestion des imports", icon: Upload, zone: "import" },
   { href: "/admin/filters", label: "Configuration des filtres", icon: SlidersHorizontal, zone: "configuration" },
   { href: "/admin/champs", label: "Champs enrichissables", icon: ListTree, zone: "configuration" },
   { href: "/admin/utilisateurs", label: "Utilisateurs", icon: Users, zone: "administration" },

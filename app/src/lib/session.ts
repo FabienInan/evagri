@@ -81,7 +81,7 @@ export async function exigerZonePage(zone: Zone): Promise<CurrentUser> {
 export async function zonesDeLUtilisateur(): Promise<Zone[]> {
   const user = await getCurrentUser()
   if (!user || user.motDePasseTemporaire) return []
-  return (["evaluation", "configuration", "administration"] as const).filter((z) => peutAcceder(user.role, z))
+  return (["evaluation", "import", "configuration", "administration"] as const).filter((z) => peutAcceder(user.role, z))
 }
 
 /** The current user when their role has the zone and no password change is due, otherwise null. For reads that degrade to empty rather than fail. */

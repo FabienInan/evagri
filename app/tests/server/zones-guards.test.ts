@@ -33,13 +33,18 @@ function exportedFunctions(source: string): { name: string; body: string }[] {
 
 describe("garde de zone sur les actions serveur", () => {
   const evaluation = ["server/actions/dossier.ts", "server/actions/fiche.ts", "server/actions/transaction.ts"]
-  const configuration = [
-    "server/actions/actes.ts",
-    "server/actions/champs.ts",
-    "server/actions/filters.ts",
-    "server/actions/import.ts",
-    "server/actions/sections.ts",
-  ]
+  const imports = ["server/actions/actes.ts", "server/actions/import.ts"]
+  const configuration = ["server/actions/champs.ts", "server/actions/filters.ts", "server/actions/sections.ts"]
+
+  for (const file of imports) {
+    it(`${file} : chaque action exige la zone import`, () => {
+      const fns = exportedFunctions(src(file))
+      expect(fns.length).toBeGreaterThan(0)
+      for (const fn of fns) {
+        expect(fn.body, `${file} ${fn.name}`).toMatch(/(verifierZone|utilisateurPourZone)\("import"\)/)
+      }
+    })
+  }
 
   for (const file of evaluation) {
     it(`${file} : chaque action exige la zone evaluation`, () => {
@@ -76,7 +81,7 @@ describe("garde de zone sur les pages", () => {
     ["app/(app)/dossiers/page.tsx", "evaluation"],
     ["app/(app)/dossiers/[id]/page.tsx", "evaluation"],
     ["app/(app)/paniers/[id]/page.tsx", "evaluation"],
-    ["app/(app)/admin/import/page.tsx", "configuration"],
+    ["app/(app)/admin/import/page.tsx", "import"],
     ["app/(app)/admin/champs/page.tsx", "configuration"],
     ["app/(app)/admin/filters/page.tsx", "configuration"],
     ["app/(app)/admin/utilisateurs/page.tsx", "administration"],

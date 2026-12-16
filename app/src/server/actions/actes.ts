@@ -27,7 +27,7 @@ export type ImportActesResult =
   | { ok: false; error: string }
 
 export async function importActesPDF(formData: FormData): Promise<ImportActesResult> {
-  const acces = await verifierZone("configuration")
+  const acces = await verifierZone("import")
   if (!acces.ok) return acces
   const utilisateur = acces.utilisateur
   const files = formData.getAll("files") as File[]
