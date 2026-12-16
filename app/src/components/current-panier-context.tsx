@@ -34,6 +34,8 @@ type CurrentPanierContextValue = {
   choosePanier: (panier: { id: string; nom: string }) => void
   /** Vide le panier courant s'il s'agit de celui qui vient d'être supprimé. */
   forgetPanier: (panierId: string) => void
+  /** Fixe dossier et panier courants d'un coup (ouverture d'une page dossier ou panier). */
+  selectContext: (context: CurrentPanier) => void
 }
 
 const CurrentPanierContext = createContext<CurrentPanierContextValue | undefined>(undefined)
@@ -76,9 +78,11 @@ export function CurrentPanierProvider({ children }: { children: ReactNode }) {
     [current, write]
   )
 
+  const selectContext = useCallback((next: CurrentPanier) => write(next), [write])
+
   const value = useMemo(
-    () => ({ current, chooseDossier, choosePanier, forgetPanier }),
-    [current, chooseDossier, choosePanier, forgetPanier]
+    () => ({ current, chooseDossier, choosePanier, forgetPanier, selectContext }),
+    [current, chooseDossier, choosePanier, forgetPanier, selectContext]
   )
 
   return <CurrentPanierContext.Provider value={value}>{children}</CurrentPanierContext.Provider>

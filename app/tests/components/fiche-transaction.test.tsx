@@ -10,6 +10,7 @@ vi.mock("@/lib/session", () => ({
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { render, fireEvent, screen, waitFor } from "@testing-library/react"
+import type { ReactElement } from "react"
 
 const saveFiche = vi.fn().mockResolvedValue({ ok: true })
 const setFicheStatut = vi.fn().mockResolvedValue({ ok: true })
@@ -18,10 +19,21 @@ vi.mock("@/server/actions/fiche", () => ({
   setFicheStatut: (...args: unknown[]) => setFicheStatut(...args),
 }))
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+// Panier courant : aucun panier choisi par défaut, donc « Ajouter au panier » est grisé.
+vi.mock("@/server/actions/dossier", () => ({
+  getPanierTransactionIds: vi.fn().mockResolvedValue([]),
+  removeTransactionFromPanier: vi.fn().mockResolvedValue({ ok: true }),
+  addTransactionsToPanier: vi.fn().mockResolvedValue({ ok: true, added: 1 }),
+}))
 
 import { FicheTransactionClient } from "@/components/fiche/fiche-transaction"
+import { CurrentPanierProvider } from "@/components/current-panier-context"
 import type { SerializedFiche } from "@/serializers/fiche.serializer"
 import type { ChampEnrichissableConfig } from "@/types/champ"
+
+function renderFiche(ui: ReactElement) {
+  return render(<CurrentPanierProvider>{ui}</CurrentPanierProvider>)
+}
 
 function champ(overrides: Partial<ChampEnrichissableConfig>): ChampEnrichissableConfig {
   return {
@@ -72,7 +84,7 @@ describe("FicheTransactionClient — enregistrement", () => {
   })
 
   it("sends the typed value to saveFiche when Enregistrer is clicked", async () => {
-    render(<FicheTransactionClient fiche={fiche()} navigation={null} detailQuery="" />)
+    renderFiche(<FicheTransactionClient fiche={fiche()} navigation={null} detailQuery="" />)
 
     const input = screen.getByRole("textbox")
     fireEvent.change(input, { target: { value: "hello" } })
@@ -84,7 +96,7 @@ describe("FicheTransactionClient — enregistrement", () => {
   })
 
   it("still sends the value when the field never fired a blur", async () => {
-    render(<FicheTransactionClient fiche={fiche()} navigation={null} detailQuery="" />)
+    renderFiche(<FicheTransactionClient fiche={fiche()} navigation={null} detailQuery="" />)
     const input = screen.getByRole("textbox")
     fireEvent.change(input, { target: { value: "without-blur" } })
     // no blur
@@ -100,7 +112,7 @@ describe("FicheTransactionClient — enregistrement", () => {
       error: "bloqué",
       errors: [{ code: "V-OBLIG", champ: "observations", message: "Le champ « Observations » est obligatoire." }],
     })
-    render(<FicheTransactionClient fiche={fiche()} navigation={null} detailQuery="" />)
+    renderFiche(<FicheTransactionClient fiche={fiche()} navigation={null} detailQuery="" />)
     fireEvent.click(screen.getByRole("button", { name: /Enregistrer/i }))
     expect(await screen.findByText("Le champ « Observations » est obligatoire.")).toBeTruthy()
   })
@@ -113,7 +125,7 @@ describe("FicheTransactionClient — réouverture", () => {
   })
 
   it("repasses an analysed fiche to Non analysée after confirmation", async () => {
-    render(
+    renderFiche(
       <FicheTransactionClient
         fiche={fiche({ statut: "ANALYSEE", mode: "consultation" })}
         navigation={null}
@@ -129,7 +141,7 @@ describe("FicheTransactionClient — réouverture", () => {
   })
 
   it("does not change the status when the confirmation is cancelled", async () => {
-    render(
+    renderFiche(
       <FicheTransactionClient
         fiche={fiche({ statut: "ANALYSEE", mode: "consultation" })}
         navigation={null}

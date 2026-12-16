@@ -288,6 +288,7 @@ export function PanierView({
       columns={columns}
       rows={sorted}
       rowKey={(row) => row.id}
+      onRowClick={handleView}
       sortField={sortField}
       sortOrder={sortOrder}
       onSort={handleSort}

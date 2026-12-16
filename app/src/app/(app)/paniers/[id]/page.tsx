@@ -8,6 +8,7 @@ import { IMPORTED_FIELDS } from "@/lib/imported-fields"
 import { PanierView } from "@/components/dossier/panier-view"
 import { Breadcrumb } from "@/components/breadcrumb"
 import { HistoriqueBouton } from "@/components/historique/historique-bouton"
+import { CurrentPanierSync } from "@/components/dossier/current-panier-sync"
 
 export const dynamic = "force-dynamic"
 
@@ -40,6 +41,10 @@ export default async function PanierPage({
 
   return (
     <div className="space-y-4">
+      <CurrentPanierSync
+        dossier={{ id: panier.dossierId, numeroDossier: panier.dossier.numeroDossier }}
+        panier={{ id, nom: panier.nom }}
+      />
       <div className="flex items-center justify-between gap-3">
         <Breadcrumb
           items={[

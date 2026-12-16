@@ -14,6 +14,7 @@ import { Breadcrumb } from "@/components/breadcrumb"
 import { PanierFormDialog } from "@/components/dossier/panier-form-dialog"
 import { formatDateIsoFr } from "@/lib/format"
 import { notifyPaniersChanged } from "@/components/current-panier-context"
+import { CurrentPanierSync } from "@/components/dossier/current-panier-sync"
 import type { TypologieOption } from "@/types/typologie"
 import type { SerializedDossier, SerializedPanier } from "@/serializers/dossier.serializer"
 
@@ -38,6 +39,7 @@ export function DossierDetailClient({
 
   return (
     <div className="space-y-4">
+      <CurrentPanierSync dossier={{ id: dossier.id, numeroDossier: dossier.numeroDossier }} />
       <div className="flex items-center justify-between gap-3">
         <Breadcrumb items={[{ label: "Dossiers", href: "/dossiers" }, { label: dossier.numeroDossier }]} />
         <HistoriqueBouton cible={{ type: "dossier", id: dossier.id }} titre={`Dossier ${dossier.numeroDossier}`} />

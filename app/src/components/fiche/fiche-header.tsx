@@ -1,6 +1,6 @@
 "use client"
 
-import { Check, Save, Plus, RotateCcw } from "lucide-react"
+import { Check, Minus, Save, Plus, RotateCcw } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Card } from "@/components/ui/card"
@@ -111,7 +111,7 @@ export function FicheHeader({
   )
 }
 
-/** Actions de la fiche (Enregistrer / Finaliser en édition, Rouvrir / Ajouter au panier en consultation), au-dessus du layout. */
+/** Actions de la fiche (Enregistrer / Finaliser en édition, Rouvrir / Ajouter ou Supprimer du panier en consultation), au-dessus du layout. */
 export function FicheActions({
   mode,
   saving,
@@ -119,6 +119,10 @@ export function FicheActions({
   onAnalyse,
   onReopen,
   onAddToPanier,
+  onRemoveFromPanier,
+  dansPanier,
+  panierChoisi,
+  retraitEnCours,
 }: {
   mode: FicheMode
   saving: boolean
@@ -126,6 +130,12 @@ export function FicheActions({
   onAnalyse: () => void
   onReopen: () => void
   onAddToPanier: () => void
+  onRemoveFromPanier: () => void
+  /** Vrai quand la transaction est dans le panier courant : le bouton propose alors de la retirer. */
+  dansPanier: boolean
+  /** Faux sans panier courant : « Ajouter au panier » est alors grisé. */
+  panierChoisi: boolean
+  retraitEnCours: boolean
 }) {
   const isEdition = mode === "edition"
   return (
@@ -147,10 +157,30 @@ export function FicheActions({
             <RotateCcw className="h-4 w-4" />
             Rouvrir
           </Button>
-          <Button variant="secondary" size="sm" className="gap-2" onClick={onAddToPanier}>
-            <Plus className="h-4 w-4" />
-            Ajouter au panier
-          </Button>
+          {dansPanier ? (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="gap-2"
+              disabled={saving || retraitEnCours}
+              onClick={onRemoveFromPanier}
+            >
+              <Minus className="h-4 w-4" />
+              Supprimer du panier
+            </Button>
+          ) : (
+            <Button
+              variant="secondary"
+              size="sm"
+              className="gap-2"
+              disabled={!panierChoisi}
+              title={panierChoisi ? undefined : "Choisissez un panier dans la barre du haut"}
+              onClick={onAddToPanier}
+            >
+              <Plus className="h-4 w-4" />
+              Ajouter au panier
+            </Button>
+          )}
         </>
       )}
     </div>

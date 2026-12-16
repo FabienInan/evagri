@@ -2,8 +2,10 @@
 
 import { HistoriqueBouton } from "@/components/historique/historique-bouton"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useCurrentPanier } from "@/components/current-panier-context"
+import { getPanierTransactionIds, removeTransactionFromPanier } from "@/server/actions/dossier"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { FicheActions, FicheHeader } from "@/components/fiche/fiche-header"
 import { SectionCard } from "@/components/fiche/section-card"
@@ -57,6 +59,49 @@ export function FicheTransactionClient({
   const [actionError, setActionError] = useState<string | null>(null)
   const [fieldErrors, setFieldErrors] = useState<FicheFieldError[]>([])
   const [addToPanierOpen, setAddToPanierOpen] = useState(false)
+  // Panier courant et ses transactions : le bouton propose d'ajouter ou de retirer la fiche selon son appartenance.
+  const { current } = useCurrentPanier()
+  const panierId = current?.panierId ?? ""
+  const [panierCharge, setPanierCharge] = useState<{ panierId: string; ids: Set<string> } | null>(null)
+  const [retraitEnCours, setRetraitEnCours] = useState(false)
+  const [panierError, setPanierError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!panierId) return
+    let cancelled = false
+    getPanierTransactionIds(panierId).then((ids) => {
+      if (!cancelled) setPanierCharge({ panierId, ids: new Set(ids) })
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [panierId])
+
+  const dansPanier = panierId !== "" && panierCharge?.panierId === panierId && panierCharge.ids.has(fiche.id)
+
+  function majAppartenance(ajoute: boolean) {
+    setPanierCharge((prev) => {
+      if (!panierId || prev?.panierId !== panierId) return prev
+      const ids = new Set(prev.ids)
+      if (ajoute) ids.add(fiche.id)
+      else ids.delete(fiche.id)
+      return { panierId, ids }
+    })
+  }
+
+  async function handleRemoveFromPanier() {
+    if (!panierId) return
+    setRetraitEnCours(true)
+    setPanierError(null)
+    const res = await removeTransactionFromPanier(panierId, fiche.id)
+    setRetraitEnCours(false)
+    if (!res.ok) {
+      setPanierError(res.error)
+      return
+    }
+    majAppartenance(false)
+  }
+
   const [analyseConfirmOpen, setAnalyseConfirmOpen] = useState(false)
   const [reopenConfirmOpen, setReopenConfirmOpen] = useState(false)
   // Avertissements non bloquants (W-001) : l'évaluateur confirme ou corrige avant l'action en attente.
@@ -229,7 +274,12 @@ export function FicheTransactionClient({
             onAnalyse={() => setAnalyseConfirmOpen(true)}
             onReopen={() => setReopenConfirmOpen(true)}
             onAddToPanier={() => setAddToPanierOpen(true)}
+            onRemoveFromPanier={() => void handleRemoveFromPanier()}
+            dansPanier={dansPanier}
+            panierChoisi={panierId !== ""}
+            retraitEnCours={retraitEnCours}
           />
+          {panierError && <p className="text-sm text-destructive">{panierError}</p>}
           <HistoriqueBouton
             cible={{ type: "transaction", id: fiche.id }}
             titre={`Transaction ${String(fiche.fields.numero_inscription ?? "")}`.trim()}
@@ -318,7 +368,10 @@ export function FicheTransactionClient({
         transactionIds={[fiche.id]}
         open={addToPanierOpen}
         onOpenChange={setAddToPanierOpen}
-        onAdded={() => goToTransaction(navigation?.nextId ?? null)}
+        onAdded={() => {
+          majAppartenance(true)
+          goToTransaction(navigation?.nextId ?? null)
+        }}
       />
 
       {typeAConfirmer && (
