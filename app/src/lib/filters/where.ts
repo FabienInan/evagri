@@ -39,8 +39,11 @@ function buildFieldWhereClause(
   if (positif) return { NOT: buildFieldWhereClause(field, typeFiltre, positif, value) }
 
   let valeurClause: Prisma.ValeurChampWhereInput = { champ: { codeMachine: field } }
+  // Les lots cadastraux sont stockés dans valeur_texte_multiple, quel que soit le type de filtre configuré :
+  // un filtre texte posé dessus cherchait valeur_texte, vide pour ces champs, et ne trouvait rien.
+  const typeEffectif: FilterType = field === "lots_cadastraux" && typeFiltre === "RECHERCHE_TEXTE" ? "NUMERO_LOT" : typeFiltre
 
-  switch (typeFiltre) {
+  switch (typeEffectif) {
     case "RECHERCHE_TEXTE":
       valeurClause = { ...valeurClause, valeurTexte: { contains: value, mode: "insensitive" } }
       break

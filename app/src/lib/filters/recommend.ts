@@ -74,6 +74,11 @@ export function recommendFilterType(champ: RecommendFilterTypeInput): FilterType
     return "ZONE_GEO"
   }
 
+  // Les champs à valeurs multiples (lots cadastraux) se cherchent par numéro, pas en texte libre.
+  if (dataType === "TEXTE_MULTIPLE") {
+    return "NUMERO_LOT"
+  }
+
   if (LISTE_FIELDS.has(code)) {
     return "LISTE"
   }

@@ -44,3 +44,14 @@ describe("filtre numéro de lot", () => {
     expect(variantesNumeroLot("6 211 995")).toEqual(["6211995", "6 211 995"])
   })
 })
+
+describe("filtre lots cadastraux configuré en texte", () => {
+  it("cherche quand même dans les lots stockés, pas dans valeur_texte", () => {
+    const where = buildWhereClause([
+      { id: "f", typeFiltre: "RECHERCHE_TEXTE", field: "lots_cadastraux", operator: "contient", value: "6211995" } as never,
+    ])
+    const clause = JSON.stringify(where)
+    expect(clause).toContain('"valeurTexteMultiple":{"hasSome":["6211995","6 211 995"]}')
+    expect(clause).not.toContain('"valeurTexte"')
+  })
+})
