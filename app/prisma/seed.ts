@@ -109,7 +109,7 @@ async function main() {
   // (buildCodeMachine : accents supprimés, suffixe d'unité conservé) et vers les codes sources
   // (transaction-source-fields.ts). Les paramètres d'évaluation propres au Dossier (§7.8.2 :
   // taux_boise_ref, taux_cultive_ref, valeur_batiments, valeur_maison, valeur_terrain_residentiel) et les
-  // champs sans code réel (superficie_batiment, superficie_feuillu) restent littéraux : ils valent null
+  // champs sans code réel (superficie_feuillu) restent littéraux : ils valent null
   // (affichage « — ») tant qu'aucun champ correspondant n'existe. Les indicateurs « (%) » multiplient par
   // 100, sinon l'arrondi entier (§7.5.4/§7.8.1) ramènerait toute fraction à 0.
 
@@ -156,7 +156,6 @@ async function main() {
     { codeMachine: "valeur_batiments", nomAffichage: "Valeur bâtiments", unite: "$", ordreAffichage: 22 },
     { codeMachine: "valeur_maison", nomAffichage: "Valeur maison", unite: "$", ordreAffichage: 23 },
     { codeMachine: "valeur_terrain_residentiel", nomAffichage: "Valeur terrain résidentiel", unite: "$", ordreAffichage: 24 },
-    { codeMachine: "superficie_batiment", nomAffichage: "Superficie bâtiment", unite: "pi²", ordreAffichage: 25 },
     { codeMachine: "superficie_feuillu", nomAffichage: "Superficie feuillu", unite: "ha", ordreAffichage: 26 },
   ]
 
@@ -171,6 +170,37 @@ async function main() {
         nature: "SAISISSABLE",
         applicableATypes: TOUS_TYPES,
         estLectureSeule: false,
+      },
+    })
+  }
+
+  // Champs enrichissables issus de l'export JLR (CSV) : valeurs foncières, période d'évaluation, bâtiment et activité.
+  // Les codes reprennent les clés produites par le parseur CSV (csv-evagri.parser.ts). Non obligatoires : une valeur
+  // absente de la source ne bloque pas la fiche. Modifiables par l'évaluateur, communs à tous les imports.
+  const champsJlr: { codeMachine: string; nomAffichage: string; typeDonnees: "DECIMAL" | "ENTIER" | "TEXTE"; unite: string; ordreAffichage: number }[] = [
+    { codeMachine: "valeur_fonciere_batiment", nomAffichage: "Valeur foncière bâtiment", typeDonnees: "DECIMAL", unite: "$", ordreAffichage: 30 },
+    { codeMachine: "valeur_fonciere_terrain", nomAffichage: "Valeur foncière terrain", typeDonnees: "DECIMAL", unite: "$", ordreAffichage: 31 },
+    { codeMachine: "valeur_fonciere_totale", nomAffichage: "Valeur foncière totale", typeDonnees: "DECIMAL", unite: "$", ordreAffichage: 32 },
+    { codeMachine: "periode_evaluation", nomAffichage: "Période d'évaluation", typeDonnees: "TEXTE", unite: "N/A", ordreAffichage: 33 },
+    { codeMachine: "superficie_batiment_m2", nomAffichage: "Superficie bâtiment", typeDonnees: "DECIMAL", unite: "m²", ordreAffichage: 34 },
+    { codeMachine: "nombre_etages", nomAffichage: "Nombre d'étages", typeDonnees: "ENTIER", unite: "N/A", ordreAffichage: 35 },
+    { codeMachine: "nombre_logements", nomAffichage: "Nombre de logements", typeDonnees: "ENTIER", unite: "N/A", ordreAffichage: 36 },
+    { codeMachine: "categorie_batiment_code", nomAffichage: "Code de catégorie du bâtiment", typeDonnees: "TEXTE", unite: "N/A", ordreAffichage: 37 },
+    { codeMachine: "activite_code", nomAffichage: "Activité (code CUBF)", typeDonnees: "TEXTE", unite: "N/A", ordreAffichage: 38 },
+    { codeMachine: "activite_nom", nomAffichage: "Activité (libellé)", typeDonnees: "TEXTE", unite: "N/A", ordreAffichage: 39 },
+  ]
+
+  for (const c of champsJlr) {
+    await prisma.champ.upsert({
+      where: { organisationId_codeMachine: { organisationId: org.id, codeMachine: c.codeMachine } },
+      update: {},
+      create: {
+        organisationId: org.id,
+        ...c,
+        nature: "SAISISSABLE",
+        applicableATypes: TOUS_TYPES,
+        estLectureSeule: false,
+        estObligatoire: false,
       },
     })
   }

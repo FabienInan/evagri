@@ -65,7 +65,7 @@ ON CONFLICT (id_organisation, code_machine) DO NOTHING;
 -- (buildCodeMachine : accents supprimés, suffixe d'unité conservé) et vers les codes sources
 -- (transaction-source-fields.ts). Les paramètres d'évaluation propres au Dossier (§7.8.2 :
 -- taux_boise_ref, taux_cultive_ref, valeur_batiments, valeur_maison, valeur_terrain_residentiel) et les
--- champs sans code réel (superficie_batiment, superficie_feuillu) restent littéraux : ils valent null
+-- champs sans code réel (superficie_feuillu) restent littéraux : ils valent null
 -- (affichage « — ») tant qu'aucun champ correspondant n'existe. Les indicateurs « (%) » multiplient par
 -- 100, sinon l'arrondi entier (§7.5.4/§7.8.1) ramènerait toute fraction à 0.
 INSERT INTO champ_enrichissable (
@@ -95,7 +95,6 @@ VALUES
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_batiments', 'Valeur bâtiments', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 22, true, false, true, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_maison', 'Valeur maison', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 23, true, false, true, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'valeur_terrain_residentiel', 'Valeur terrain résidentiel', 'DECIMAL', 'SAISISSABLE', '$', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 24, true, false, true, true),
-  (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'superficie_batiment', 'Superficie bâtiment', 'DECIMAL', 'SAISISSABLE', 'pi²', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 25, true, false, true, true),
   (gen_random_uuid(), '90a5866e-06e5-46ce-9941-56582b8ca15c', 'superficie_feuillu', 'Superficie feuillu', 'DECIMAL', 'SAISISSABLE', 'ha', '["TERRES_CULTIVEES", "TERRES_BOISEES", "FERME", "NON_CATEGORISE"]', NULL, NULL, NULL, NULL, 26, true, false, true, true)
 ON CONFLICT (id_organisation, code_machine) DO NOTHING;
 
