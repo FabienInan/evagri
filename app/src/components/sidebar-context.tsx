@@ -53,6 +53,11 @@ export function SidebarContext() {
   // Les paniers affichés appartiennent au dossier courant (évite de montrer ceux de l'ancien dossier).
   const paniersDuDossier = paniers.filter((p) => p.dossierId === dossierId)
 
+  // Le dossier ou le panier courant peut être absent des listes chargées (supprimé ailleurs, ou créé après le
+  // chargement) : on l'affiche tout de même, sinon le menu montrerait une valeur fausse. Il n'est jamais vidé ici.
+  const dossierAbsent = !!current && !dossiers.some((d) => d.id === dossierId)
+  const panierAbsent = !!current && !!panierId && !paniersDuDossier.some((p) => p.id === panierId)
+
   return (
     <div className="flex min-w-0 items-stretch divide-x divide-border overflow-hidden rounded-lg border border-border bg-card shadow-sm">
       <label className="flex min-w-0 items-center gap-2 px-3 py-1">
@@ -74,6 +79,11 @@ export function SidebarContext() {
           }}
         >
           <option value="">Aucun dossier</option>
+          {dossierAbsent && current && (
+            <option key={current.dossierId} value={current.dossierId}>
+              {current.dossierNumero ?? current.dossierId}
+            </option>
+          )}
           {dossiers.map((d) => (
             <option key={d.id} value={d.id}>
               {d.numeroDossier}
@@ -102,6 +112,11 @@ export function SidebarContext() {
           }}
         >
           <option value="">Aucun panier</option>
+          {panierAbsent && current && (
+            <option key={current.panierId} value={current.panierId}>
+              {current.panierNom ?? current.panierId}
+            </option>
+          )}
           {paniersDuDossier.map((p) => (
             <option key={p.id} value={p.id}>
               {p.nom}

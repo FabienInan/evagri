@@ -45,4 +45,15 @@ describe("sélecteurs de la barre du haut : option « Aucun »", () => {
     expect(screen.getByTestId("courant").textContent).toBe("aucun")
     expect(readCurrentPanierRaw()).toBeNull()
   })
+
+  it("un dossier courant absent de la liste reste affiché avec son numéro, sans être vidé", async () => {
+    window.localStorage.clear()
+    saveCurrentPanier({ dossierId: "dos-9", dossierNumero: "26-009", panierId: "", panierNom: "" })
+    rendre()
+    await waitFor(() => expect(screen.getByRole("option", { name: "26-001" })).toBeTruthy())
+    const select = screen.getByLabelText("Dossier courant") as HTMLSelectElement
+    expect(select.value).toBe("dos-9")
+    expect(screen.getByRole("option", { name: "26-009" })).toBeTruthy()
+    expect(screen.getByTestId("courant").textContent).toBe("dos-9/")
+  })
 })
