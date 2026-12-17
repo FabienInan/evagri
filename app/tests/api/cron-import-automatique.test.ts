@@ -17,7 +17,7 @@ function requete(authorization?: string) {
 describe("POST /api/cron/import-automatique", () => {
   beforeEach(() => {
     vi.stubEnv("CRON_SECRET", "secret-de-test-0123456789")
-    executer.mockResolvedValue([{ organisationId: "org-1", statut: "HORS_PLANNING", message: "x" }])
+    executer.mockResolvedValue([{ organisationId: "org-1", statut: "DOSSIER_NON_DEFINI", message: "x" }])
   })
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -51,7 +51,7 @@ describe("POST /api/cron/import-automatique", () => {
     expect(executer.mock.calls[0][0]).toBeInstanceOf(Date)
     expect(await res.json()).toEqual({
       ok: true,
-      resultats: [{ organisationId: "org-1", statut: "HORS_PLANNING", message: "x" }],
+      resultats: [{ organisationId: "org-1", statut: "DOSSIER_NON_DEFINI", message: "x" }],
     })
   })
 })

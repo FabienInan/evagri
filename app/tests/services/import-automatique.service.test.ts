@@ -42,10 +42,6 @@ function configBase(surcharge: Record<string, unknown> = {}) {
     organisationId: "org-1",
     actif: true,
     dossier: "/app/imports",
-    frequence: "HEBDOMADAIRE",
-    jourSemaine: 1,
-    heure: "06:00",
-    derniereExecution: null,
     signatureDernierFichier: null,
     ...surcharge,
   }
@@ -111,17 +107,19 @@ describe("executerImportsAutomatiques", () => {
   it("ne lit pas le dossier quand aucun dossier n'est défini", async () => {
     prismaMock.importAutomatique.findMany.mockResolvedValue([configBase({ dossier: null })])
     const [res] = await executerImportsAutomatiques(maintenant)
-    expect(res.statut).toBe("HORS_PLANNING")
+    expect(res.statut).toBe("DOSSIER_NON_DEFINI")
     expect(fsMock.readdir).not.toHaveBeenCalled()
   })
 
-  it("ne fait rien quand le passage est déjà traité", async () => {
-    prismaMock.importAutomatique.findMany.mockResolvedValue([
-      configBase({ derniereExecution: new Date("2026-12-07T11:30:00Z") }),
-    ])
+  it("un fichier déjà importé ne réécrit pas le résultat du dernier import", async () => {
+    prismaMock.importAutomatique.findMany.mockResolvedValue([configBase({ signatureDernierFichier: signatureAttendue })])
+    fichierSur("contenu")
     const [res] = await executerImportsAutomatiques(maintenant)
-    expect(res.statut).toBe("HORS_PLANNING")
-    expect(fsMock.readdir).not.toHaveBeenCalled()
+    expect(res.statut).toBe("DEJA_IMPORTE")
+    expect(importerMock.importerFeuillesExcel).not.toHaveBeenCalled()
+    // Seule la libération du verrou est écrite.
+    expect(prismaMock.importAutomatique.update).toHaveBeenCalledTimes(1)
+    expect(prismaMock.importAutomatique.update).toHaveBeenCalledWith({ where: { id: "cfg-1" }, data: { enCours: false } })
   })
 
   it("n'importe pas deux fois en même temps : le verrou refuse le second déclenchement", async () => {

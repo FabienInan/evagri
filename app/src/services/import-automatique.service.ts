@@ -1,13 +1,12 @@
 import fs from "node:fs/promises"
 import path from "node:path"
 import { prisma } from "@/lib/prisma"
-import { passageDu, signatureFichier, type PlanificationImport } from "@/lib/planification-import"
 import { parseWorkbook } from "@/parsers/excel.parser"
 import { importerFeuillesExcel } from "@/services/import-excel.service"
 import { importerCsvEvagri } from "@/services/import-csv.service"
 
 export type StatutPassage =
-  | "HORS_PLANNING"
+  | "DOSSIER_NON_DEFINI"
   | "DEJA_EN_COURS"
   | "AUCUN_FICHIER"
   | "DEJA_IMPORTE"
@@ -24,6 +23,11 @@ export interface FichierCandidat {
   nom: string
   taille: number
   modifieLe: Date
+}
+
+/** Signature d'un fichier : une même signature veut dire un fichier déjà importé. */
+export function signatureFichier(fichier: FichierCandidat): string {
+  return `${fichier.nom}|${fichier.taille}|${fichier.modifieLe.getTime()}`
 }
 
 /** Le fichier à importer : le plus récemment modifié des classeurs Excel (.xlsx) ou exports JLR (.csv) du dossier. */
@@ -82,16 +86,12 @@ type ConfigPlanifiee = {
   id: string
   organisationId: string
   dossier: string | null
-  frequence: string
-  jourSemaine: number | null
-  heure: string
-  derniereExecution: Date | null
   signatureDernierFichier: string | null
 }
 
 /**
  * Déclenché par le cron de l'hôte. Pour chaque organisation dont l'import automatique est actif, importe le fichier
- * le plus récent du dossier si un passage planifié est dû. Un même fichier n'est jamais réimporté.
+ * le plus récent du dossier s'il n'a pas encore été importé. Un même fichier n'est jamais réimporté.
  */
 export async function executerImportsAutomatiques(now: Date = new Date()): Promise<ResultatPassage[]> {
   const configs = await prisma.importAutomatique.findMany({ where: { actif: true } })
@@ -105,15 +105,7 @@ export async function executerImportsAutomatiques(now: Date = new Date()): Promi
 async function executerPourOrganisation(config: ConfigPlanifiee, now: Date): Promise<ResultatPassage> {
   const { organisationId } = config
   if (!config.dossier) {
-    return { organisationId, statut: "HORS_PLANNING", message: "Aucun dossier défini." }
-  }
-  const planification: PlanificationImport = {
-    frequence: config.frequence,
-    jourSemaine: config.jourSemaine,
-    heure: config.heure,
-  }
-  if (!passageDu(planification, config.derniereExecution, now)) {
-    return { organisationId, statut: "HORS_PLANNING", message: "Aucun passage dû." }
+    return { organisationId, statut: "DOSSIER_NON_DEFINI", message: "Aucun dossier défini." }
   }
 
   // Verrou : deux déclenchements qui se chevauchent ne lancent pas deux imports du même fichier.
@@ -150,7 +142,8 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
 
   const signature = signatureFichier(fichier)
   if (signature === config.signatureDernierFichier) {
-    return enregistrer(config, now, "DEJA_IMPORTE", `${fichier.nom} a déjà été importé.`)
+    // Déjà importé : rien n'est réécrit, le résultat du dernier import reste affiché.
+    return { organisationId, statut: "DEJA_IMPORTE", message: `${fichier.nom} a déjà été importé.` }
   }
 
   try {
@@ -192,7 +185,7 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
 async function enregistrer(
   config: ConfigPlanifiee,
   now: Date,
-  statut: Exclude<StatutPassage, "HORS_PLANNING" | "DEJA_EN_COURS" | "AUCUN_FICHIER">,
+  statut: Exclude<StatutPassage, "DOSSIER_NON_DEFINI" | "DEJA_EN_COURS" | "AUCUN_FICHIER" | "DEJA_IMPORTE">,
   message: string,
   signature?: string,
   importationId?: string

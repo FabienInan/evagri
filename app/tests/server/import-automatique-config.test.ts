@@ -21,9 +21,6 @@ const utilisateur = { id: "u-1", organisationId: "org-1" }
 const valide = {
   actif: true,
   dossier: "/app/imports",
-  frequence: "HEBDOMADAIRE",
-  jourSemaine: 1,
-  heure: "06:00",
 }
 
 beforeEach(() => {
@@ -38,18 +35,6 @@ describe("sauvegarderImportAutomatique", () => {
     sessionMock.verifierZone.mockResolvedValue({ ok: false, error: "non autorisé" })
     const res = await sauvegarderImportAutomatique(valide)
     expect(res).toEqual({ ok: false, error: "non autorisé" })
-    expect(prismaMock.importAutomatique.upsert).not.toHaveBeenCalled()
-  })
-
-  it("refuse une heure invalide", async () => {
-    const res = await sauvegarderImportAutomatique({ ...valide, heure: "25:00" })
-    expect(res.ok).toBe(false)
-    expect(prismaMock.importAutomatique.upsert).not.toHaveBeenCalled()
-  })
-
-  it("exige un jour de semaine pour une fréquence hebdomadaire", async () => {
-    const res = await sauvegarderImportAutomatique({ ...valide, jourSemaine: null })
-    expect(res.ok).toBe(false)
     expect(prismaMock.importAutomatique.upsert).not.toHaveBeenCalled()
   })
 
@@ -77,21 +62,12 @@ describe("sauvegarderImportAutomatique", () => {
     expect(res).toEqual({ ok: true })
     expect(prismaMock.importAutomatique.upsert).toHaveBeenCalledWith({
       where: { organisationId: "org-1" },
-      create: expect.objectContaining({ organisationId: "org-1", actif: true, dossier: "/app/imports", jourSemaine: 1 }),
-      update: expect.objectContaining({ actif: true, dossier: "/app/imports", heure: "06:00" }),
+      create: expect.objectContaining({ organisationId: "org-1", actif: true, dossier: "/app/imports" }),
+      update: expect.objectContaining({ actif: true, dossier: "/app/imports" }),
     })
     expect(journalMock.journaliser).toHaveBeenCalledWith(
       utilisateur,
       expect.objectContaining({ tableCible: "import_automatique", action: "UPDATE" })
-    )
-  })
-
-  it("une fréquence quotidienne ne garde pas de jour de semaine", async () => {
-    await sauvegarderImportAutomatique({ ...valide, frequence: "QUOTIDIENNE", jourSemaine: 3 })
-    expect(prismaMock.importAutomatique.upsert).toHaveBeenCalledWith(
-      expect.objectContaining({
-        update: expect.objectContaining({ frequence: "QUOTIDIENNE", jourSemaine: null }),
-      })
     )
   })
 
