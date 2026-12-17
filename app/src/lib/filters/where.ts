@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client"
 import { booleanTextMatches } from "@/lib/normalization/parsing"
 import type { FilterInput, FilterOperator, FilterType } from "@/types/filter"
-import { OPERATEURS_NEGATIFS } from "./operators"
+import { OPERATEURS_NEGATIFS, OPERATEUR_VIDE } from "./operators"
 import { MULTI_VALUE_SEPARATOR, splitFilterValues } from "@/lib/multi-value"
 import { formatNumeroLot } from "@/lib/lot-cadastral"
 
@@ -34,6 +34,25 @@ function buildFieldWhereClause(
   operator: FilterOperator,
   value: string
 ): Prisma.TransactionWhereInput {
+  // « est vide » : aucune valeur renseignée pour le champ (texte vide, liste de lots vide, aucune ligne).
+  if (operator === OPERATEUR_VIDE) {
+    return {
+      NOT: {
+        valeurs: {
+          some: {
+            champ: { codeMachine: field },
+            OR: [
+              { valeurNombre: { not: null } },
+              { valeurTexte: { not: "" } },
+              { valeurDate: { not: null } },
+              { valeurBooleen: { not: null } },
+              { valeurTexteMultiple: { isEmpty: false } },
+            ],
+          },
+        },
+      },
+    }
+  }
   // Un opérateur négatif est la négation de son équivalent positif : les transactions sans valeur y figurent.
   const positif = OPERATEURS_NEGATIFS[operator]
   if (positif) return { NOT: buildFieldWhereClause(field, typeFiltre, positif, value) }
@@ -99,7 +118,7 @@ export function buildWhereClause(filters: FilterInput[]): Prisma.TransactionWher
   const andClauses: Prisma.TransactionWhereInput[] = []
 
   for (const f of filters) {
-    if (!f.value && f.value !== "0") continue
+    if (!f.value && f.value !== "0" && f.operator !== OPERATEUR_VIDE) continue
     let clause: Prisma.TransactionWhereInput = {}
 
     switch (f.typeFiltre as FilterType) {

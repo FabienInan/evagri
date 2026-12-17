@@ -15,7 +15,7 @@ import { MultiSelect } from "@/components/ui/multi-select"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Switch } from "@/components/ui/switch"
 import type { FilterConfig, FilterInput, FilterOperator, FilterType } from "@/types/filter"
-import { OPERATOR_LABELS, operateursProposes } from "@/lib/filters/operators"
+import { OPERATEUR_VIDE, OPERATOR_LABELS, operateursProposes } from "@/lib/filters/operators"
 import { joinFilterValues, parseMultiValue, splitFilterValues } from "@/lib/multi-value"
 import { cn } from "@/lib/utils"
 import { NOMS_MRC_QUEBEC } from "@/lib/referentiel/mrc-quebec"
@@ -44,6 +44,7 @@ function filterLabel(f: FilterInput, config?: FilterConfig): string {
 }
 
 function filterDisplayValue(f: FilterInput, config?: FilterConfig): string {
+  if (f.operator === OPERATEUR_VIDE) return "est vide"
   if (f.id === "zone-geo") return "polygone"
   if (f.id === "revente") return "lots vendus 2 fois"
   if (f.typeFiltre === "BOOLEEN") return f.value === "true" ? "Oui" : "Non"
@@ -135,7 +136,7 @@ export function TransactionFilters({
     preserveGeo: FilterInput[] = []
   ): FilterInput[] {
     const active: FilterInput[] = Object.entries(nextValues)
-      .filter(([, v]) => v.value !== "")
+      .filter(([, v]) => v.value !== "" || v.operator === OPERATEUR_VIDE)
       .map(([id, v]) => {
         const config = filtersConfig.find((f) => f.id === id)
         const field = config?.codeMachine || config?.champ?.codeMachine || id
@@ -286,9 +287,11 @@ export function TransactionFilters({
                           // En quittant « in », on ne garde que la première valeur pour ne pas envoyer
                           // "a,b" comme valeur unique d'un opérateur mono-valeur.
                           const value =
-                            nextOperator === "in"
-                              ? previous.value
-                              : splitFilterValues(previous.value)[0] ?? ""
+                            nextOperator === OPERATEUR_VIDE
+                              ? ""
+                              : nextOperator === "in"
+                                ? previous.value
+                                : splitFilterValues(previous.value)[0] ?? ""
                           return { ...prev, [f.id]: { operator: nextOperator, value } }
                         })
                       }}
@@ -298,7 +301,7 @@ export function TransactionFilters({
                       ))}
                     </select>
                   )}
-                  {isMrc ? (
+                  {currentOperator === OPERATEUR_VIDE ? null : isMrc ? (
                     // Prioritaire sur la liste des valeurs : le filtre MRC propose le référentiel, avec recherche.
                     <MultiSelect
                       className="h-9 min-w-0 flex-1"
