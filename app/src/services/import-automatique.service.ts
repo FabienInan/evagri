@@ -33,6 +33,41 @@ export function choisirFichierImport(fichiers: FichierCandidat[]): FichierCandid
   return candidats.reduce((plusRecent, f) => (f.modifieLe > plusRecent.modifieLe ? f : plusRecent))
 }
 
+/** Sous-dossier où sont rangés les fichiers déjà importés. */
+export const DOSSIER_ARCHIVES = "olds"
+
+async function existe(chemin: string): Promise<boolean> {
+  try {
+    await fs.access(chemin)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Déplace un fichier importé dans le sous-dossier `olds`. Un nom déjà présent reçoit un horodatage. */
+export async function archiverFichier(dossier: string, nom: string): Promise<string> {
+  const destination = path.join(dossier, DOSSIER_ARCHIVES)
+  await fs.mkdir(destination, { recursive: true })
+  let cible = path.join(destination, nom)
+  if (await existe(cible)) {
+    const ext = path.extname(nom)
+    cible = path.join(destination, `${path.basename(nom, ext)}-${Date.now()}${ext}`)
+  }
+  await fs.rename(path.join(dossier, nom), cible)
+  return cible
+}
+
+/** Archive après un import réussi. Un échec d'archivage ne remet pas en cause l'import : il est signalé dans le message. */
+async function archiverApresImport(dossier: string, nom: string): Promise<string> {
+  try {
+    const cible = await archiverFichier(dossier, nom)
+    return ` Fichier rangé dans ${path.join(dossier, DOSSIER_ARCHIVES)} (${path.basename(cible)}).`
+  } catch (e) {
+    return ` Archivage impossible : ${(e as Error).message}`
+  }
+}
+
 async function lireDossier(dossier: string): Promise<FichierCandidat[]> {
   const noms = await fs.readdir(dossier)
   const fichiers: FichierCandidat[] = []
@@ -110,7 +145,7 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
   const fichier = choisirFichierImport(fichiers)
   if (!fichier) {
     // Pas de fichier : rien n'est enregistré, le passage sera retenté au cycle suivant.
-    return { organisationId, statut: "AUCUN_FICHIER", message: `Aucun fichier .xlsx dans ${dossier}.` }
+    return { organisationId, statut: "AUCUN_FICHIER", message: `Aucun fichier .xlsx ou .csv dans ${dossier}.` }
   }
 
   const signature = signatureFichier(fichier)
@@ -122,11 +157,12 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
     const contenu = await fs.readFile(path.join(dossier, fichier.nom))
     if (/\.csv$/i.test(fichier.nom)) {
       const resultat = await importerCsvEvagri({ organisationId, octets: new Uint8Array(contenu), origine: "AUTOMATIQUE" })
+      const rangement = await archiverApresImport(dossier, fichier.nom)
       return enregistrer(
         config,
         now,
         "IMPORTE",
-        `${fichier.nom} : ${resultat.creees} créée(s), ${resultat.ignorees} ignorée(s) (numéro déjà en base), ${resultat.errors.length} erreur(s).`,
+        `${fichier.nom} : ${resultat.creees} créée(s), ${resultat.ignorees} ignorée(s) (numéro déjà en base), ${resultat.errors.length} erreur(s).${rangement}`,
         signature,
         resultat.importationId
       )
@@ -137,11 +173,12 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
     }
 
     const resultat = await importerFeuillesExcel({ organisationId, parsed, origine: "AUTOMATIQUE" })
+    const rangement = await archiverApresImport(dossier, fichier.nom)
     return enregistrer(
       config,
       now,
       "IMPORTE",
-      `${fichier.nom} : ${resultat.inserted} transaction(s) insérée(s), ${resultat.ignored} ignorée(s), ${resultat.errors.length} erreur(s).`,
+      `${fichier.nom} : ${resultat.inserted} transaction(s) insérée(s), ${resultat.ignored} ignorée(s), ${resultat.errors.length} erreur(s).${rangement}`,
       signature,
       resultat.importationId
     )

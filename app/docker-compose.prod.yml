@@ -53,8 +53,8 @@ services:
     volumes:
       # Les PDF d'actes ne sont pas dans la base : ce volume doit survivre aux redéploiements.
       - uploads:/app/uploads
-      # Dépôt du fichier Excel hebdomadaire, en lecture seule. Le dossier vu par l'app est /app/imports.
-      - ${IMPORT_HOST_DIR:-/srv/evagri/imports}:/app/imports:ro
+      # Dépôt des fichiers Excel et CSV JLR. L'app les lit et range ceux qu'elle a importés dans /app/imports/olds.
+      - ${IMPORT_HOST_DIR:-/srv/evagri/imports}:/app/imports:rw
     expose:
       - "3000"
     depends_on:

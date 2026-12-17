@@ -5,7 +5,14 @@ const prismaMock = vi.hoisted(() => ({
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: prismaMock }))
 
-const fsMock = vi.hoisted(() => ({ readdir: vi.fn(), stat: vi.fn(), readFile: vi.fn() }))
+const fsMock = vi.hoisted(() => ({
+  readdir: vi.fn(),
+  stat: vi.fn(),
+  readFile: vi.fn(),
+  mkdir: vi.fn(),
+  rename: vi.fn(),
+  access: vi.fn(),
+}))
 vi.mock("node:fs/promises", () => ({ default: fsMock, ...fsMock }))
 
 vi.mock("@/parsers/excel.parser", () => ({
@@ -52,6 +59,9 @@ function fichierSur(disque: string) {
     mtime: chemin.endsWith("base.xlsx") ? mtime : new Date(0),
   }))
   fsMock.readFile.mockResolvedValue(Buffer.from(disque))
+  fsMock.mkdir.mockResolvedValue(undefined)
+  fsMock.rename.mockResolvedValue(undefined)
+  fsMock.access.mockRejectedValue(new Error("ENOENT"))
 }
 
 beforeEach(() => {
@@ -209,5 +219,36 @@ describe("executerImportsAutomatiques", () => {
     const [res] = await executerImportsAutomatiques(maintenant)
     expect(res.statut).toBe("ERREUR")
     expect(res.message).toContain("Dossier illisible")
+  })
+})
+
+describe("archivage après import", () => {
+  it("range le fichier importé dans le sous-dossier olds", async () => {
+    prismaMock.importAutomatique.findMany.mockResolvedValue([configBase()])
+    fichierSur("contenu")
+    const res = (await executerImportsAutomatiques(maintenant))[0]
+    expect(res.statut).toBe("IMPORTE")
+    expect(fsMock.mkdir).toHaveBeenCalledWith("/app/imports/olds", { recursive: true })
+    expect(fsMock.rename).toHaveBeenCalledWith("/app/imports/base.xlsx", "/app/imports/olds/base.xlsx")
+    expect(res.message).toContain("Fichier rangé")
+  })
+
+  it("ne range pas un fichier en erreur : il reste à sa place pour être remplacé", async () => {
+    prismaMock.importAutomatique.findMany.mockResolvedValue([configBase()])
+    fichierSur("contenu")
+    importerMock.importerFeuillesExcel.mockRejectedValueOnce(new Error("boom"))
+    const res = (await executerImportsAutomatiques(maintenant))[0]
+    expect(res.statut).toBe("ERREUR")
+    expect(fsMock.rename).not.toHaveBeenCalled()
+  })
+
+  it("horodate le nom quand un fichier de même nom existe déjà dans olds", async () => {
+    prismaMock.importAutomatique.findMany.mockResolvedValue([configBase()])
+    fichierSur("contenu")
+    fsMock.access.mockResolvedValue(undefined)
+    const res = (await executerImportsAutomatiques(maintenant))[0]
+    expect(res.statut).toBe("IMPORTE")
+    const cible = fsMock.rename.mock.calls[0][1] as string
+    expect(cible).toMatch(/^\/app\/imports\/olds\/base-\d+\.xlsx$/)
   })
 })
