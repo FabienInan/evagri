@@ -15,7 +15,7 @@ import { createImportedTransactions } from "@/repositories/transaction.repositor
 import type { EnrichmentValueInput } from "@/types/import"
 
 /** Système source des transactions issues de l'export JLR (distinct de EXISTANT_EVAGRI). */
-export const SYSTEME_SOURCE_CSV = "CSV_EVAGRI"
+export const SYSTEME_SOURCE_JLR = "CSV_JLR"
 const WRITE_BATCH_SIZE = 200
 const LOOKUP_CHUNK = 500
 
@@ -96,7 +96,7 @@ export async function importerCsvEvagri({
   octets: Uint8Array
   origine?: string
 }): Promise<ResultatImportCsv> {
-  const importation = await createImportation(organisationId, SYSTEME_SOURCE_CSV)
+  const importation = await createImportation(organisationId, SYSTEME_SOURCE_JLR)
   const errors: { numero: string; message: string }[] = []
   const champsAbsents = new Set<string>()
 
@@ -134,7 +134,7 @@ export async function importerCsvEvagri({
       const inputs = paquet.map((a) => ({
         organisationId,
         importationId: importation.id,
-        systemeSource: SYSTEME_SOURCE_CSV,
+        systemeSource: SYSTEME_SOURCE_JLR,
         statut: "NON_ANALYSEE",
         enrichmentValues: enValeurs(a.transaction),
         typologieValue,
@@ -169,7 +169,7 @@ export async function importerCsvEvagri({
       tableCible: "importation",
       enregistrementId: importation.id,
       action: "INSERT",
-      diff: { lignesTotal: transactions.length, creees, ignorees, typeSource: SYSTEME_SOURCE_CSV },
+      diff: { lignesTotal: transactions.length, creees, ignorees, typeSource: SYSTEME_SOURCE_JLR },
     })
 
     return {

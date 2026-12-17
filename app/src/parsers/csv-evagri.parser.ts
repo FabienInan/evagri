@@ -9,8 +9,6 @@ import type { ParsedRow } from "@/types/import"
 /** Typologie appliquée à tout l'export : aucune catégorisation n'est fournie par la source. */
 export const TYPOLOGIE_CSV_EXPORT = "NON_CATEGORISE"
 
-/** Système source enregistré sur l'importation (distinct de EXISTANT_EVAGRI). */
-export const SYSTEME_SOURCE_CSV_EVAGRI = "CSV_EVAGRI_TRANSACTIONS"
 
 const M2_PAR_HECTARE = 10000
 
