@@ -15,7 +15,7 @@ const SELECT_CLASS =
  * panier » ajoute les transactions. Deux sélecteurs : le panier ne propose que les paniers du dossier choisi.
  */
 export function SidebarContext() {
-  const { current, chooseDossier, choosePanier } = useCurrentPanier()
+  const { current, chooseDossier, choosePanier, forgetDossier, forgetPanier } = useCurrentPanier()
   const [dossiers, setDossiers] = useState<SerializedDossier[]>([])
   const [paniers, setPaniers] = useState<SerializedPanier[]>([])
   // Incrémenté à chaque création ou suppression de panier : relance le chargement des paniers.
@@ -64,6 +64,11 @@ export function SidebarContext() {
           className={SELECT_CLASS}
           value={dossierId}
           onChange={(e) => {
+            // « Aucun dossier » : vide le dossier courant (et donc le panier).
+            if (!e.target.value) {
+              if (current) forgetDossier(current.dossierId)
+              return
+            }
             const dossier = dossiers.find((d) => d.id === e.target.value)
             if (dossier) chooseDossier({ id: dossier.id, numeroDossier: dossier.numeroDossier })
           }}
@@ -87,6 +92,11 @@ export function SidebarContext() {
           value={panierId}
           disabled={!dossierId}
           onChange={(e) => {
+            // « Aucun panier » : vide le panier courant, le dossier reste choisi.
+            if (!e.target.value) {
+              if (current) forgetPanier(current.panierId)
+              return
+            }
             const panier = paniersDuDossier.find((p) => p.id === e.target.value)
             if (panier) choosePanier({ id: panier.id, nom: panier.nom })
           }}
