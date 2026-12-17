@@ -159,6 +159,25 @@ describe("toCellValue", () => {
 })
 
 describe("buildExportTable", () => {
+  it("exporte la colonne N° en première position, avec le numéro affiché de chaque transaction", () => {
+    const table = buildExportTable({
+      transactions: [
+        { ...tx({ numero_inscription: "A" }), id: "t-a" },
+        { ...tx({ numero_inscription: "B" }), id: "t-b" },
+      ],
+      importedFields: IMPORTED_FIELDS,
+      champs: [],
+      adjustedByTransaction: {},
+      selectedKeys: ["numero_transaction", "numero_inscription"],
+      numeroByTransaction: { "t-a": 1, "t-b": 2 },
+    })
+    expect(table.header).toEqual(["N°", "N° d'inscription"])
+    expect(table.rows).toEqual([
+      [1, "A"],
+      [2, "B"],
+    ])
+  })
+
   it("respecte les colonnes choisies et reprend les indicateurs ajustés de l'analyse", () => {
     const table = buildExportTable({
       transactions: [

@@ -316,6 +316,16 @@ export interface ExportTable {
  * Construit la feuille de calcul (en-tête + lignes) pour les colonnes choisies. Les indicateurs ajustés
  * proviennent de l'Analyse de Dossier stockée, indexée par identifiant de transaction.
  */
+/** Première colonne du tableau d'un panier : le numéro de ligne affiché (N°, 1, 2, 3…). */
+export const NUMERO_TRANSACTION_KEY = "numero_transaction"
+const NUMERO_TRANSACTION_COLUMN: ExportColumn = {
+  key: NUMERO_TRANSACTION_KEY,
+  label: "N°",
+  nature: "calcule",
+  typeDonnees: "ENTIER",
+  defaultVisible: true,
+}
+
 export function buildExportTable(input: {
   transactions: SerializedTransaction[]
   importedFields: ImportedField[]
@@ -324,12 +334,15 @@ export function buildExportTable(input: {
   selectedKeys: Iterable<string>
   typeCode?: string | null
   candidates?: readonly string[]
+  /** Numéro de ligne de chaque transaction dans le tableau affiché (colonne N°). */
+  numeroByTransaction?: Record<string, number>
 }): ExportTable {
   // Ordre des clés reçues (celui du tableau affiché) ; les clés inconnues de l'export sont ignorées.
   const available = new Map(
-    buildExportColumns(input.importedFields, input.champs, input.typeCode ?? null, input.candidates ?? []).map(
-      (column) => [column.key, column]
-    )
+    [
+      ...buildExportColumns(input.importedFields, input.champs, input.typeCode ?? null, input.candidates ?? []),
+      NUMERO_TRANSACTION_COLUMN,
+    ].map((column) => [column.key, column])
   )
   const columns = [...new Set(input.selectedKeys)]
     .map((key) => available.get(key))
@@ -337,11 +350,12 @@ export function buildExportTable(input: {
 
   const rows = input.transactions.map((transaction) => {
     const adjusted = input.adjustedByTransaction[transaction.id] ?? {}
-    return columns.map((column) =>
-      column.nature === "ajuste"
+    return columns.map((column) => {
+      if (column.key === NUMERO_TRANSACTION_KEY) return input.numeroByTransaction?.[transaction.id] ?? null
+      return column.nature === "ajuste"
         ? adjusted[column.key] ?? null
         : toCellValue(transaction.fields[column.key], column.typeDonnees)
-    )
+    })
   })
 
   return { header: columns.map((column) => column.label), rows }

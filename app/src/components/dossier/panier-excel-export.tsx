@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react"
 import { FileSpreadsheet, Loader2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { buildExportColumns, buildExportFileName, buildExportTable } from "@/lib/excel-export"
+import { buildExportColumns, buildExportFileName, buildExportTable, NUMERO_TRANSACTION_KEY } from "@/lib/excel-export"
 import type { ImportedField } from "@/lib/imported-fields"
 import { computeIndicateursAjustesByTransaction } from "@/lib/analyse-dossier"
 import { collectFieldCodes } from "@/lib/panier-columns"
@@ -40,9 +40,12 @@ export function PanierExcelExport({
   dateEvaluation,
   tauxCroissancePct,
   typeTransactionCode,
+  numeroByTransaction,
 }: {
   /** Transactions dans l'ordre affiché. */
   transactions: SerializedTransaction[]
+  /** Numéro de ligne (colonne N°) de chaque transaction, tel qu'affiché. */
+  numeroByTransaction: Record<string, number>
   /** Clés des colonnes affichées dans le tableau, dans leur ordre à l'écran. */
   visibleKeys: string[]
   nom: string
@@ -70,7 +73,9 @@ export function PanierExcelExport({
       setError(`L'export est limité à ${LIMITE_EXPORT_TRANSACTIONS} transactions (ce panier en contient ${transactions.length}).`)
       return
     }
-    const exportable = visibleKeys.filter((key) => columns.some((column) => column.key === key))
+    const exportable = visibleKeys.filter(
+      (key) => key === NUMERO_TRANSACTION_KEY || columns.some((column) => column.key === key)
+    )
     if (exportable.length === 0) {
       setError("Aucune colonne affichée à exporter.")
       return
@@ -92,6 +97,7 @@ export function PanierExcelExport({
         selectedKeys: exportable,
         typeCode: typeTransactionCode,
         candidates,
+        numeroByTransaction,
       })
       const template = await loadTemplate()
       const bytes = await buildPanierWorkbook(template, table)
