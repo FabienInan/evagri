@@ -15,8 +15,11 @@ vi.mock("@/parsers/excel.parser", () => ({
 const importerMock = vi.hoisted(() => ({ importerFeuillesExcel: vi.fn() }))
 vi.mock("@/services/import-excel.service", () => importerMock)
 
+const csvMock = vi.hoisted(() => ({ importerCsvEvagri: vi.fn() }))
+vi.mock("@/services/import-csv.service", () => csvMock)
+
 import {
-  choisirFichierExcel,
+  choisirFichierImport,
   executerImportsAutomatiques,
   type FichierCandidat,
 } from "@/services/import-automatique.service"
@@ -64,7 +67,7 @@ beforeEach(() => {
   })
 })
 
-describe("choisirFichierExcel", () => {
+describe("choisirFichierImport", () => {
   const f = (nom: string, minutes: number): FichierCandidat => ({
     nom,
     taille: 1,
@@ -72,16 +75,19 @@ describe("choisirFichierExcel", () => {
   })
 
   it("prend le classeur le plus récemment modifié", () => {
-    expect(choisirFichierExcel([f("ancien.xlsx", 1), f("nouveau.xlsx", 5), f("milieu.xlsx", 3)])?.nom).toBe(
+    expect(choisirFichierImport([f("ancien.xlsx", 1), f("nouveau.xlsx", 5), f("milieu.xlsx", 3)])?.nom).toBe(
       "nouveau.xlsx"
     )
   })
   it("ignore les fichiers temporaires Excel, les autres formats et accepte l'extension en majuscules", () => {
-    expect(choisirFichierExcel([f("~$base.xlsx", 9), f("notes.txt", 8), f("BASE.XLSX", 2)])?.nom).toBe("BASE.XLSX")
+    expect(choisirFichierImport([f("~$base.xlsx", 9), f("notes.txt", 8), f("BASE.XLSX", 2)])?.nom).toBe("BASE.XLSX")
   })
-  it("renvoie null quand il n'y a aucun classeur", () => {
-    expect(choisirFichierExcel([f("notes.txt", 1), f("~$base.xlsx", 2)])).toBeNull()
-    expect(choisirFichierExcel([])).toBeNull()
+  it("prend l'export JLR (.csv) quand il est le plus récent", () => {
+    expect(choisirFichierImport([f("base.xlsx", 1), f("EVAGRI_20261215.CSV", 5)])?.nom).toBe("EVAGRI_20261215.CSV")
+  })
+  it("renvoie null quand il n'y a aucun classeur ni export", () => {
+    expect(choisirFichierImport([f("notes.txt", 1), f("~$base.xlsx", 2)])).toBeNull()
+    expect(choisirFichierImport([])).toBeNull()
   })
 })
 

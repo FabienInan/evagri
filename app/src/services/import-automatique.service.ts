@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { passageDu, signatureFichier, type PlanificationImport } from "@/lib/planification-import"
 import { parseWorkbook } from "@/parsers/excel.parser"
 import { importerFeuillesExcel } from "@/services/import-excel.service"
+import { importerCsvEvagri } from "@/services/import-csv.service"
 
 export type StatutPassage =
   | "HORS_PLANNING"
@@ -25,11 +26,11 @@ export interface FichierCandidat {
   modifieLe: Date
 }
 
-/** Le fichier à importer : le plus récemment modifié des classeurs Excel du dossier (fichiers temporaires ~$ exclus). */
-export function choisirFichierExcel(fichiers: FichierCandidat[]): FichierCandidat | null {
-  const classeurs = fichiers.filter((f) => /\.xlsx$/i.test(f.nom) && !f.nom.startsWith("~$"))
-  if (classeurs.length === 0) return null
-  return classeurs.reduce((plusRecent, f) => (f.modifieLe > plusRecent.modifieLe ? f : plusRecent))
+/** Le fichier à importer : le plus récemment modifié des classeurs Excel (.xlsx) ou exports JLR (.csv) du dossier. */
+export function choisirFichierImport(fichiers: FichierCandidat[]): FichierCandidat | null {
+  const candidats = fichiers.filter((f) => /\.(xlsx|csv)$/i.test(f.nom) && !f.nom.startsWith("~$"))
+  if (candidats.length === 0) return null
+  return candidats.reduce((plusRecent, f) => (f.modifieLe > plusRecent.modifieLe ? f : plusRecent))
 }
 
 async function lireDossier(dossier: string): Promise<FichierCandidat[]> {
@@ -106,7 +107,7 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
     return enregistrer(config, now, "ERREUR", `Dossier illisible (${dossier}) : ${(e as Error).message}`)
   }
 
-  const fichier = choisirFichierExcel(fichiers)
+  const fichier = choisirFichierImport(fichiers)
   if (!fichier) {
     // Pas de fichier : rien n'est enregistré, le passage sera retenté au cycle suivant.
     return { organisationId, statut: "AUCUN_FICHIER", message: `Aucun fichier .xlsx dans ${dossier}.` }
@@ -119,6 +120,17 @@ async function executerPassage(config: ConfigPlanifiee, dossier: string, now: Da
 
   try {
     const contenu = await fs.readFile(path.join(dossier, fichier.nom))
+    if (/\.csv$/i.test(fichier.nom)) {
+      const resultat = await importerCsvEvagri({ organisationId, octets: new Uint8Array(contenu), origine: "AUTOMATIQUE" })
+      return enregistrer(
+        config,
+        now,
+        "IMPORTE",
+        `${fichier.nom} : ${resultat.creees} créée(s), ${resultat.ignorees} ignorée(s) (numéro déjà en base), ${resultat.errors.length} erreur(s).`,
+        signature,
+        resultat.importationId
+      )
+    }
     const parsed = parseWorkbook(new Uint8Array(contenu))
     if (parsed.length === 0) {
       return enregistrer(config, now, "ERREUR", `Aucune feuille reconnue dans ${fichier.nom}.`, signature)
