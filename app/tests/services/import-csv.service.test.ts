@@ -56,6 +56,8 @@ describe("importerCsvEvagri", () => {
     expect(r.creees).toBe(2)
     expect(r.errors).toEqual([])
     expect(r.champsAbsents).toContain("vendeur")
+    const statuts = await prisma.transaction.findMany({ where: { organisationId: orgId }, select: { statut: true } })
+    expect(statuts.every((t) => t.statut === "NON_ANALYSEE")).toBe(true)
     const lots = await prisma.valeurChamp.findFirst({
       where: { champ: { organisationId: orgId, codeMachine: "lots_cadastraux" }, transaction: { valeurs: { some: { champ: { codeMachine: "numero_inscription" }, valeurTexte: "9001" } } } },
     })

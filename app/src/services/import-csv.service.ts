@@ -135,7 +135,7 @@ export async function importerCsvEvagri({
         organisationId,
         importationId: importation.id,
         systemeSource: SYSTEME_SOURCE_CSV,
-        statut: "ANALYSEE",
+        statut: "NON_ANALYSEE",
         enrichmentValues: enValeurs(a.transaction),
         typologieValue,
       }))
