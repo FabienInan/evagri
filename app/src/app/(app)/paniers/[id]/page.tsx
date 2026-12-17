@@ -40,7 +40,7 @@ export default async function PanierPage({
       : null
 
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-4 lg:h-full lg:min-h-0">
       <CurrentPanierSync
         dossier={{ id: panier.dossierId, numeroDossier: panier.dossier.numeroDossier }}
         panier={{ id, nom: panier.nom }}

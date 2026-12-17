@@ -294,6 +294,8 @@ export function PanierView({
       onSort={handleSort}
       columnMenuAlphabetical
       columnMenuSearchable
+      // La liste remplit l'écran : pas de défilement de la page, seul le tableau défile.
+      fillHeight
       // Un panier typé affiche toutes ses colonnes prévues par défaut, quitte à faire défiler le tableau.
       fitToWidth={typeTransactionCode === null}
       onVisibleColumnsChange={handleVisibleColumns}
@@ -319,6 +321,7 @@ export function PanierView({
             dateEvaluation={dateEvaluation}
             tauxCroissancePct={tauxCroissancePct}
             typeTransactionCode={typeTransactionCode}
+            numeroByTransaction={numeroById}
           />
           <PanierMapExport
             transactions={sorted}

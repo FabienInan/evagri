@@ -482,7 +482,7 @@ export function DataTable<T>({
       : { className: cn("p-0", fillHeight ? "lg:min-h-0 lg:flex-1 lg:overflow-auto" : "pb-2") }
 
   return (
-    <Wrapper className={cn("flex flex-col min-w-0", fillHeight && "lg:h-full lg:min-h-0")} ref={containerRef}>
+    <Wrapper className={cn("flex flex-col min-w-0", fillHeight && "lg:h-full lg:min-h-0 lg:flex-1")} ref={containerRef}>
       {(title !== undefined || totalCount !== undefined || toolbar) && (
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-2.5">
           <span className="min-w-0 text-sm font-semibold text-foreground">

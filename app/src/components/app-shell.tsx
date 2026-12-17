@@ -27,7 +27,7 @@ export function AppShell({
       <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <HeaderActionsProvider>
           <Header title="EVAGRI" nomUtilisateur={nomUtilisateur} />
-          <main className="min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">{children}</main>
+          <main className="flex min-h-0 flex-1 flex-col overflow-y-auto p-4 lg:p-6">{children}</main>
         </HeaderActionsProvider>
       </div>
     </div>
